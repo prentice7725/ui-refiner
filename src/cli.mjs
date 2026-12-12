@@ -24,6 +24,7 @@ import {stressPage} from './stress.mjs';
 import {listThemes,themeStarter} from './theme-starter.mjs';
 import {ALLOW_FILE,readAllow,addAllow,removeAllow} from './allow.mjs';
 import {extractSystem,checkSystem} from './site-system.mjs';
+import {similarity} from './similarity.mjs';
 
 const help=`UI Refiner 0.15.0 — de-AI web design review and UI quality gate
   ui-refiner scan <url|host|file> [--out ui-refiner-scan] [--lang auto|ko|ja|en] [--locale ja-JP] [--source src] [--compare previous-scan-dir|scan.json | --no-compare] [--json]
@@ -75,6 +76,13 @@ const help=`UI Refiner 0.15.0 — de-AI web design review and UI quality gate
       a theme can be used for either language: --lang swaps its faces, line height and line breaking when the page
       is not in the language the theme was measured in; --variant statement also copies the theme's stand-out
       variant (statement.css, three themes so far) for a client who wants to look unlike its neighbours
+  ui-refiner similarity <page|url|folder> [more] [--out ui-refiner-similarity] [--theme <theme> [--variant statement]] [--trade <trade|family>] [--country KR|JP] [--lang ko|ja|en] [--json]
+      places each page among the 2,326 measured KR/JP sites (23 features of the rendered page and its screenshot) and
+      reports how alike the pages are with each other, with the sample of the theme each started from (found from
+      the theme.css it links, or --theme), and with the measured sites of its trade (or the theme's family): nearest
+      sites, archetype, typical or standing out; distances read against how close measured sites are to their
+      nearest neighbour; writes similarity.json, SIMILARITY.md and a side-by-side sheet similarity.html in the first
+      page's language or --lang (advisory; exit 0)
   ui-refiner init [--preset${presets.join('|')}] [--dir path] [--locale en-US|ko-KR|ja-JP]
   ui-refiner check [--config ui-refiner.config.json] [--url http://127.0.0.1:5173] [--changed-only] [--base ref]
   ui-refiner review packet --from report.json --out review-folder
@@ -99,7 +107,7 @@ function parse(args){const out={_:[]};for(let i=0;i<args.length;i++){
   if(a==='--no-photo'){out.noPhoto=true;continue;}
   if(a==='--no-optimise'){out.noOptimise=true;continue;}
   if(a==='--help'){out.help=true;continue;}
-  if(!['--preset','--dir','--config','--url','--from','--out','--locale','--base','--format','--report','--query','--limit','--lang','--source','--compare','--pick','--page','--log','--kind','--trade','--tone','--count','--orientation','--system','--reason','--file','--seed','--said','--brand','--face','--variant'].includes(a))throw new Error(`Unknown flag ${a}`);
+  if(!['--preset','--dir','--config','--url','--from','--out','--locale','--base','--format','--report','--query','--limit','--lang','--source','--compare','--pick','--page','--log','--kind','--trade','--tone','--count','--orientation','--system','--reason','--file','--seed','--said','--brand','--face','--variant','--theme','--country'].includes(a))throw new Error(`Unknown flag ${a}`);
   const value=args[++i];if(!value||value.startsWith('--'))throw new Error(`Missing value for ${a}`);
   const key=a.slice(2);if(out[key])throw new Error(`Duplicate flag ${a}`);out[key]=value;
 }return out;}
@@ -161,6 +169,21 @@ try{
         +(c?.failures?.length?'\n'+c.failures.map((f,i)=>`${i+1}. [CONTRAST] ${f.kind} ${f.element}${f.text?` “${f.text}”`:''}: ${f.colour} on ${f.on} is ${f.ratio}:1, needs ${f.needs}:1${f.fix?`\n   fix: ${f.fix}`:''}`).join('\n'):'')
         +(c&&!c.skipped&&!c.failures.length?`\n[CONTRAST] ${c.checked} changed colours still meet WCAG AA at ${c.widths.join(' and ')}px`:'')
         +`\n[PHOTOS] ${r.photos.length} photograph slots listed in ${path.join(r.dir,'STARTER.md')}`);
+    }
+  }
+  else if(command==='similarity'&&args._.length>=2){
+    const r=await similarity(args._.slice(1),{out:args.out,theme:args.theme,variant:args.variant,trade:args.trade,country:args.country,lang:args.lang});
+    if(args.json)console.log(JSON.stringify(r,null,2));
+    else{
+      const n=t=>/^file:/i.test(t)?decodeURIComponent(t.split('/').slice(-2).join('/')):t;
+      const say={'too-close':'too close',close:'close',distinct:'distinct'};
+      const line=p=>`${p.distance} ${say[p.verdict]}${p.shared.length?` · shared: ${p.shared.map(t=>`${t.id} ${t.value}`).join(', ')}`:''}`;
+      console.log([`[SCALE] measured sites: half have a neighbour within ${r.scale.median}; too close < ${r.scale.tooClose}, close < ${r.scale.close}`,
+        ...r.pairs.filter(p=>p.verdict!=='distinct').map(p=>`[SIMILAR] ${n(p.a)} ↔ ${n(p.b)}: ${line(p)}`),
+        ...(r.pairs.some(p=>p.verdict==='distinct')?[`[PAIRS] ${r.pairs.filter(p=>p.verdict==='distinct').length} of ${r.pairs.length} pairs distinct; the closest of them ${n(r.pairs.find(p=>p.verdict==='distinct').a)} ↔ ${n(r.pairs.find(p=>p.verdict==='distinct').b)} at ${r.pairs.find(p=>p.verdict==='distinct').distance}`]:[]),
+        ...r.themes.map(t=>`[THEME] ${n(t.a)} vs ${t.theme}${t.variant?` (${t.variant})`:''} sample: ${line(t)}`),
+        ...r.places.map(p=>`[TRADE] ${n(p.target)}: ${p.archetype.name}; ${p.reading==='stands-out'?'stands out':p.reading} among ${p.sites} ${p.country} ${p.trade??'sites'} (${p.typical}%); nearest ${p.nearest.map(x=>`${x.id} ${x.distance}`).join(', ')}`),
+        `→ ${path.join(r.dir,'SIMILARITY.md')} · ${path.join(r.dir,'similarity.html')}`].join('\n'));
     }
   }
   else if(command==='photos'&&args._.length===2){
