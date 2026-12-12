@@ -26,6 +26,7 @@ ui-refiner system extract index.html                                  # 選ん�
 ui-refiner system check about.html pricing.html                       # 他のページがそのデザインを保っているか確認
 ui-refiner keep check index.html                                   # リファイン後のページで記録項目のうち1つでも失われたら exit 1
 ui-refiner stress index.html                                       # 長いラベル・メール・電話番号・大きな数字を入れて 320/390/1440px で確認、崩れたら exit 1
+ui-refiner similarity index.html other-client/index.html           # 成果物どうし、元のテーマのサンプル、同じ業種の実測サイトとどれだけ似ているかを比較シートで確認
 ui-refiner prefer add surface paper --said "クリーム色の背景はもうやめて"   # この人が望まないもの。以後の割り当てから除外
 ```
 

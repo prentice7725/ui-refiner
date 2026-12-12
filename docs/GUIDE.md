@@ -26,6 +26,7 @@ ui-refiner system extract index.html                                  # save the
 ui-refiner system check about.html pricing.html                       # check that other pages keep that design
 ui-refiner keep check index.html                                   # exit 1 if the refined page lost any recorded items
 ui-refiner stress index.html                                       # test worst-case labels, emails, phone numbers, and figures at 320/390/1440px; exit 1 if anything breaks
+ui-refiner similarity index.html other-client/index.html           # how alike the pages look, against their theme sample and measured sites of the trade; side-by-side sheet
 ui-refiner prefer add surface paper --said "no more cream grounds"   # record something this person does not want; later deals leave it out
 ```
 

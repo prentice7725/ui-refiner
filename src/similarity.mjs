@@ -70,16 +70,26 @@ export async function detectTheme(page){
  if(/^https?:/i.test(page))return null;
  const file=page.startsWith('file:')?fileURLToPath(page):path.resolve(page);
  const html=await fs.readFile(file,'utf8').catch(()=>null);if(!html)return null;
- const hrefs=[...html.matchAll(/<link\b[^>]*\bhref\s*=\s*["']([^"']+)["'][^>]*>/gi)].map(m=>m[1].split(/[?#]/)[0]).filter(h=>!/^[a-z]+:/i.test(h));
+ const attr=(tag,name)=>new RegExp(`\\b${name}\\s*=\\s*["']([^"']*)["']`,'i').exec(tag)?.[1];
+ const links=[...html.matchAll(/<link\b[^>]*>/gi)].map(m=>m[0]).filter(t=>/\bstylesheet\b/i.test(attr(t,'rel')||'')&&attr(t,'href'))
+  .map(t=>({href:attr(t,'href').split(/[?#]/)[0],
+   // A sheet that is linked but switched off (a theme sample keeps its variant at media="not all" until ?variant=…) does not apply.
+   on:!/\bdisabled\b/i.test(t.replace(/["'][^"']*["']/g,''))&&(attr(t,'media')||'').trim().toLowerCase()!=='not all'}))
+  .filter(l=>!/^[a-z]+:/i.test(l.href));
+ const hrefs=links.map(l=>l.href);
  for(const href of hrefs.filter(h=>/(^|\/)theme\.css$/.test(h))){
   const css=path.resolve(path.dirname(file),href),dir=path.dirname(css);
-  const linked=new Set(hrefs.map(h=>path.resolve(path.dirname(file),h)));
+  const linked=new Set(links.filter(l=>l.on).map(l=>path.resolve(path.dirname(file),l.href)));
   const variant=VARIANTS.find(v=>linked.has(path.join(dir,v+'.css')))||null;
   const manifest=JSON.parse(await fs.readFile(path.join(dir,'.ui-refiner-theme.json'),'utf8').catch(()=>'{}'));
   if(manifest.theme)return {id:manifest.theme,variant,via:'starter record'};
   const mine=await fs.readFile(css,'utf8').catch(()=>null);if(mine==null)continue;
-  for(const id of await fs.readdir(THEMES_DIR).catch(()=>[]))
-   if(await fs.readFile(path.join(THEMES_DIR,id,'theme.css'),'utf8').then(t=>t===mine,()=>false))return {id,variant,via:'theme.css'};
+  // The same file, else the same title: a copy taken before the theme was edited or renamed keeps its first-line title
+  // ("/* 技術企業 · スタンダード (jp-business-corporate) …"), while the id in brackets may have changed since.
+  const title=t=>/^\/\*\s*([^(\n]+?)\s*\(/.exec(t)?.[1]??null,themes=[];
+  for(const id of await fs.readdir(THEMES_DIR).catch(()=>[])){const t=await fs.readFile(path.join(THEMES_DIR,id,'theme.css'),'utf8').catch(()=>null);if(t!=null)themes.push({id,t});}
+  const same=themes.find(x=>x.t===mine);if(same)return {id:same.id,variant,via:'theme.css'};
+  const named=title(mine)&&themes.filter(x=>title(x.t)===title(mine));if(named?.length===1)return {id:named[0].id,variant,via:'theme.css title'};
  }
  return null;
 }
@@ -196,7 +206,10 @@ const FEATURE_WORDS={
   radius:['角の丸い箱','角ばった箱'],rounded:['丸い要素が多い','丸い要素が少ない'],'hairlines (log)':['細い罫線が多い','罫線が少ない']}
 };
 export const featureWords=(a,lang='en')=>(FEATURE_WORDS[lang]||FEATURE_WORDS.en)[a.feature]?.[a.side==='high'?0:1]??a.feature;
-const traitText=t=>`${t.id} ${t.value}`;
+const TRAITS={en:{hero:'hero','display-font':'display face','body-font':'body face',accent:'accent',surface:'surface'},
+ ko:{hero:'첫 화면 구조','display-font':'제목 서체','body-font':'본문 서체',accent:'강조색',surface:'바탕색'},
+ ja:{hero:'ファーストビューの構成','display-font':'見出しの書体','body-font':'本文の書体',accent:'アクセント色',surface:'地の色'}};
+const traitText=(t,lang='en')=>`${(TRAITS[lang]||TRAITS.en)[t.id]??t.id} ${t.value}`;
 const name=t=>/^file:/i.test(t)?path.basename(path.dirname(fileURLToPath(t)))+'/'+path.basename(fileURLToPath(t)):/^https?:/i.test(t)?t:path.relative(process.cwd(),path.resolve(t)).split(path.sep).join('/')||t;
 
 export function renderSimilarityMarkdown(r){
@@ -232,7 +245,7 @@ export function renderSimilarityHtml(r,root,lang='en'){
  const x=T[lang]||T.en,src=f=>f?esc(path.relative(root,f).startsWith('..')?pathToFileURL(f).href:path.relative(root,f).split(path.sep).join('/')):'';
  const shotOf=t=>r.pages.find(p=>p.target===t)?.shot;
  const card=(label,shot,href)=>`<figure><div class="shot">${shot?`<img src="${src(shot)}" alt="">`:''}</div><figcaption>${href?`<a href="${esc(href)}">${esc(label)}</a>`:esc(label)}</figcaption></figure>`;
- const notes=p=>`<p class="v ${p.verdict}"><strong>${esc(x.verdict[p.verdict])}</strong> · ${p.distance}</p>${p.shared.length?`<p>${x.shared}: ${esc(p.shared.map(traitText).join(', '))}</p>`:''}${p.alike.length?`<p>${x.alike}: ${esc(p.alike.map(a=>featureWords(a,lang)).join(', '))}</p>`:''}`;
+ const notes=p=>`<p class="v ${p.verdict}"><strong>${esc(x.verdict[p.verdict])}</strong> · ${p.distance}</p>${p.shared.length?`<p>${x.shared}: ${esc(p.shared.map(t=>traitText(t,lang)).join(', '))}</p>`:''}${p.alike.length?`<p>${x.alike}: ${esc(p.alike.map(a=>featureWords(a,lang)).join(', '))}</p>`:''}`;
  const parts=[];
  if(r.pairs.length)parts.push(`<h2>${x.pairs}</h2>`+r.pairs.slice(0,12).map(p=>`<section class="row">${card(name(p.a),shotOf(p.a))}${card(name(p.b),shotOf(p.b))}<div class="notes">${notes(p)}</div></section>`).join(''));
  if(r.themes.length)parts.push(`<h2>${x.themes}</h2>`+r.themes.map(t=>`<section class="row">${card(name(t.a),shotOf(t.a))}${card(`${t.theme}${t.variant?` (${t.variant})`:''} — ${x.sample}`,t.sampleShot)}<div class="notes">${notes(t)}</div></section>`).join(''));

@@ -76,12 +76,13 @@ const help=`UI Refiner 0.15.0 — de-AI web design review and UI quality gate
       a theme can be used for either language: --lang swaps its faces, line height and line breaking when the page
       is not in the language the theme was measured in; --variant statement also copies the theme's stand-out
       variant (statement.css, three themes so far) for a client who wants to look unlike its neighbours
-  ui-refiner similarity <page|url|folder> [more] [--out ui-refiner-similarity] [--theme <theme> [--variant statement]] [--trade <trade|family>] [--country KR|JP] [--json]
+  ui-refiner similarity <page|url|folder> [more] [--out ui-refiner-similarity] [--theme <theme> [--variant statement]] [--trade <trade|family>] [--country KR|JP] [--lang ko|ja|en] [--json]
       places each page among the 2,326 measured KR/JP sites (23 features of the rendered page and its screenshot) and
       reports how alike the pages are with each other, with the sample of the theme each started from (found from
       the theme.css it links, or --theme), and with the measured sites of its trade (or the theme's family): nearest
       sites, archetype, typical or standing out; distances read against how close measured sites are to their
-      nearest neighbour; writes similarity.json, SIMILARITY.md and a side-by-side sheet similarity.html (advisory; exit 0)
+      nearest neighbour; writes similarity.json, SIMILARITY.md and a side-by-side sheet similarity.html in the first
+      page's language or --lang (advisory; exit 0)
   ui-refiner init [--preset${presets.join('|')}] [--dir path] [--locale en-US|ko-KR|ja-JP]
   ui-refiner check [--config ui-refiner.config.json] [--url http://127.0.0.1:5173] [--changed-only] [--base ref]
   ui-refiner review packet --from report.json --out review-folder
@@ -178,7 +179,8 @@ try{
       const say={'too-close':'too close',close:'close',distinct:'distinct'};
       const line=p=>`${p.distance} ${say[p.verdict]}${p.shared.length?` · shared: ${p.shared.map(t=>`${t.id} ${t.value}`).join(', ')}`:''}`;
       console.log([`[SCALE] measured sites: half have a neighbour within ${r.scale.median}; too close < ${r.scale.tooClose}, close < ${r.scale.close}`,
-        ...r.pairs.map(p=>`[${p.verdict==='distinct'?'PAIR':'SIMILAR'}] ${n(p.a)} ↔ ${n(p.b)}: ${line(p)}`),
+        ...r.pairs.filter(p=>p.verdict!=='distinct').map(p=>`[SIMILAR] ${n(p.a)} ↔ ${n(p.b)}: ${line(p)}`),
+        ...(r.pairs.some(p=>p.verdict==='distinct')?[`[PAIRS] ${r.pairs.filter(p=>p.verdict==='distinct').length} of ${r.pairs.length} pairs distinct; the closest of them ${n(r.pairs.find(p=>p.verdict==='distinct').a)} ↔ ${n(r.pairs.find(p=>p.verdict==='distinct').b)} at ${r.pairs.find(p=>p.verdict==='distinct').distance}`]:[]),
         ...r.themes.map(t=>`[THEME] ${n(t.a)} vs ${t.theme}${t.variant?` (${t.variant})`:''} sample: ${line(t)}`),
         ...r.places.map(p=>`[TRADE] ${n(p.target)}: ${p.archetype.name}; ${p.reading==='stands-out'?'stands out':p.reading} among ${p.sites} ${p.country} ${p.trade??'sites'} (${p.typical}%); nearest ${p.nearest.map(x=>`${x.id} ${x.distance}`).join(', ')}`),
         `→ ${path.join(r.dir,'SIMILARITY.md')} · ${path.join(r.dir,'similarity.html')}`].join('\n'));
