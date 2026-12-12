@@ -2,8 +2,11 @@
 // own colour and typeface on the theme's tokens. With a brand colour it renders the theme sample with that colour and
 // lists every text or button whose contrast the colour broke (a warning: the files are written either way), and it lists the photographs the theme needs with their
 // place and ratio. It writes no page: the sample's fictional copy and generated images are not carried over.
+// Run again into the same folder, it replaces what it wrote last time, but a file someone has changed since is copied to
+// .backup/<time>/ first: .ui-refiner-theme.json records what each written file looked like.
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import {createHash} from 'node:crypto';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 
 export const THEMES_DIR=fileURLToPath(new URL('../skills/ui-refiner-agent/reference/themes/',import.meta.url));
@@ -195,6 +198,25 @@ export function suggestFix(failure,{brandColours=[],ink}={}){
  return null;
 }
 
+const MANIFEST='.ui-refiner-theme.json',digest=data=>createHash('sha256').update(data).digest('hex');
+
+/** Copies to .backup/<time>/ every file in `target` that would be replaced and is neither what the last run wrote nor what
+ * this run writes. `next` maps file names to their new content (null when it is not known yet). */
+async function keepEdits(target,next){
+ const written=JSON.parse(await fs.readFile(path.join(target,MANIFEST),'utf8').catch(()=>'{}')).files||{},edited=[];
+ for(const [file,content] of Object.entries(next)){
+  const now=await fs.readFile(path.join(target,file)).catch(()=>null);
+  if(!now)continue;
+  const hash=digest(now);
+  if(hash===written[file]||content!=null&&hash===digest(content))continue;
+  edited.push(file);
+ }
+ if(!edited.length)return null;
+ const dir=path.join(target,'.backup',new Date().toISOString().replace(/[:.]/g,'-'));await fs.mkdir(dir,{recursive:true});
+ for(const file of edited)await fs.copyFile(path.join(target,file),path.join(dir,file));
+ return {dir,files:edited};
+}
+
 /** Copies the theme and writes brand.css and STARTER.md into `out`. */
 export async function themeStarter(id,{out='ui-refiner-theme',brand,face,lang,variant,dir=THEMES_DIR,render=true,launch}={}){
  const themes=await listThemes(dir),theme=themes.find(t=>t.id===id);
@@ -210,10 +232,12 @@ export async function themeStarter(id,{out='ui-refiner-theme',brand,face,lang,va
  const language=lang?languageSwap(tokens,measured,lang):null;
  const values=colour?brandValues(tokens,colour):null,brandSheet=brandCss({id,tokens,values,face,language});
  const copied=['theme.css','theme.md',...(variant?[variant+'.css']:[])];
- for(const file of copied)await fs.copyFile(path.join(from,file),path.join(target,file));
+ const next={};for(const file of copied)next[file]=await fs.readFile(path.join(from,file));
+ next['brand.css']=brandSheet;
+ const backup=await keepEdits(target,{...next,'STARTER.md':null});
+ for(const [file,content] of Object.entries(next))await fs.writeFile(path.join(target,file),content);
  // The variant's own CSS is part of what the brand colour is checked against.
- const variantCss=variant?await fs.readFile(path.join(from,variant+'.css'),'utf8'):'';
- await fs.writeFile(path.join(target,'brand.css'),brandSheet);
+ const variantCss=variant?next[variant+'.css'].toString('utf8'):'';
  const slots=photoSlots(sample);
  // A literal copy of the theme colour outside the tokens would not follow brand.css.
  const body=css.replace(/:root\s*\{[^}]*\}/,''),literal=names?(body.match(new RegExp(tokens[names.main].replace('#','#?'),'gi'))||[]).length:0;
@@ -224,13 +248,21 @@ export async function themeStarter(id,{out='ui-refiner-theme',brand,face,lang,va
   for(const f of check.failures||[])f.fix=suggestFix(f,{brandColours:Object.values(values),ink:parseHex(tokens['--ink'])})?.how||null;
  }
  const result={theme,dir:target,files:[...copied,'brand.css','STARTER.md'],variant:variant||null,brand:colour,face:face||null,measuredIn:measured,language,tokens:values,
-  untouched:names?null:'no colour token',literal,contrast:check,photos:slots,ok:!(check&&check.failures&&check.failures.length)};
- await fs.writeFile(path.join(target,'STARTER.md'),starterDoc(result,tokens,names));
+  untouched:names?null:'no colour token',literal,contrast:check,photos:slots,backup};
+ // passed / failed / skipped (the render failed) / not-run (render off) / not-needed (no brand colour to check).
+ result.contrastStatus=!values?'not-needed':!render?'not-run':check.skipped?'skipped':check.failures.length?'failed':'passed';
+ // ok is true only when nothing is left to check: null means the contrast is unknown, not that it passed.
+ result.ok=result.contrastStatus==='failed'?false:['skipped','not-run'].includes(result.contrastStatus)?null:true;
+ const doc=starterDoc(result,tokens,names);
+ await fs.writeFile(path.join(target,'STARTER.md'),doc);
+ const files={};for(const [file,content] of Object.entries({...next,'STARTER.md':doc}))files[file]=digest(content);
+ await fs.writeFile(path.join(target,MANIFEST),JSON.stringify({tool:'ui-refiner theme starter',theme:id,files},null,1)+'\n');
  return result;
 }
 
 function starterDoc(r,tokens,names){
  const L=[`# ${r.theme.id}: starter`,'',`${r.theme.basis} (${r.theme.sites} measured sites). Read \`theme.md\` for the skeleton, components and rules.`,'',
+  ...(r.backup?[`Files changed since the last run were copied to \`${path.relative(r.dir,r.backup.dir).replace(/\\/g,'/')}/\` before being replaced: ${r.backup.files.map(f=>`\`${f}\``).join(', ')}. Move your changes into the page's own overrides file.`,'']:[]),
   '## Link order','','```html','<link rel="stylesheet" href="theme.css">',...(r.variant?[`<link rel="stylesheet" href="${r.variant}.css">`]:[]),'<link rel="stylesheet" href="brand.css">','<!-- the page\'s own overrides, if any, in a last file -->','```',''];
  if(r.variant)L.push('## Stand-out variant','',`\`${r.variant}.css\` is the theme's stand-out variant, for a client who wants to look unlike its neighbours. Read "Stand-out variant" in \`theme.md\` for what it changes and the font it needs, and keep the trade's core content on the first screen as large as the variant has it.`,'');
  else if(r.theme.variants?.length)L.push(`This theme also has a stand-out variant (\`--variant ${r.theme.variants.join('|')}\`) for a client who wants to look unlike its neighbours; see "Stand-out variant" in \`theme.md\`.`,'');

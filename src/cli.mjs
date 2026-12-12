@@ -133,7 +133,7 @@ try{
   else if(command==='keep'&&sub==='check'&&args._.length===3){
     const r=await checkKeep(args._[2],{from:args.from||'ui-refiner-keep.json'});
     if(args.json)console.log(JSON.stringify(r,null,2));
-    else{const part=(k,label)=>r[k].length?`\n  ${label}: ${r[k].join(', ')}`:'';console.log((r.ok?'[KEPT] links, forms, fields and facts are all still there':'[LOST] the redesign dropped:')+part('links','links')+part('forms','forms')+part('fields','fields')+part('facts','facts')+(r.added.length?`\n  new facts to confirm (not on the original page): ${r.added.join(', ')}`:''));}
+    else{const part=(k,label)=>r[k].length?`\n  ${label}: ${r[k].join(', ')}`:'';console.log((r.ok?'[KEPT] links, forms, fields and facts are all still there':'[LOST] the redesign dropped:')+part('links','links')+part('forms','forms')+part('fields','fields')+part('validation','validation loosened')+part('facts','facts')+(r.added.length?`\n  new facts to confirm (not on the original page): ${r.added.join(', ')}`:''));}
     process.exitCode=r.ok?0:1;
   }
   else if(command==='stress'&&args._.length===2){
@@ -153,6 +153,7 @@ try{
     else{
       const c=r.contrast;
       console.log(`[THEME] ${r.theme.id} in ${r.dir} (${r.files.join(', ')})`
+        +(r.backup?`\n[WARN] changed since the last run, copied to ${r.backup.dir} before being replaced: ${r.backup.files.join(', ')}`:'')
         +(r.language?`\n[LANG] ${r.language.from} → ${r.language.to}: ${Object.keys(r.language.tokens).join(', ')}`:'')
         +(r.tokens?'\n[BRAND] '+Object.entries(r.tokens).map(([k,v])=>`${k} ${v}`).join(', '):'')
         +(r.literal?`\n[WARN] theme.css writes the theme colour ${r.literal} time(s) outside the tokens; brand.css does not reach those`:'')

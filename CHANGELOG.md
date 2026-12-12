@@ -2,6 +2,15 @@
 
 All notable changes to UI Refiner. Dates are in Asia/Tokyo. Versions follow `package.json`; the deep-gate report `version` field and comparison contexts carry the same number.
 
+## Unreleased
+
+### Fixed
+- `keep check` compares how many fields and forms there are, not only whether one with that name exists: of two fields named `phone`, or two identical forms, losing one now fails. Fields are matched within their form, so a field moved out of its form (which no longer submits with it) is reported. A field that stays but accepts more fails too, under the new `validation` list: `required` dropped, or `pattern`, `min`, `max`, `minlength`, `maxlength`, `step` or `accept` removed or changed. Inventories recorded by earlier versions carry no form or validation per field and are compared as before, apart from the counting; record again to get the rest.
+- The scan comparison no longer counts a viewport the new scan could not measure as fixed. When a view failed to load or its quality check failed, issues seen only there are marked "not checked" instead of resolved, resolved AI-look signals are marked the same way, and a warning names the view (`unchecked-after`; `unchecked-before` for the earlier scan). Before, three mobile-only issues could read as 3 → 0.
+- Hash routes count as pages: `#/home` and `#/cart` (or `#!/…`) are different pages for the comparison and for picking the previous scan automatically. Plain anchors such as `#faq` still are not.
+- `theme starter` run again into the same folder no longer silently replaces files someone changed. It records what it wrote in `.ui-refiner-theme.json`; a file that differs from both that and the new output is copied to `.backup/<time>/` first, and the output and `STARTER.md` say so.
+- `theme starter --json` no longer reports `ok: true` when the brand colour's contrast was not checked. The new `contrastStatus` is `passed`, `failed`, `skipped` (the render failed), `not-run` or `not-needed` (no brand colour), and `ok` is `null` when the contrast is unknown.
+
 ## 0.15.0 — 2026-11-26
 
 Three themes gain an optional stand-out variant for clients who want to look unlike their neighbours, and the theme gallery is in English, Korean and Japanese.
