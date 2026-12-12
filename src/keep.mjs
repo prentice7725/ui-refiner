@@ -3,10 +3,14 @@
 // on the page. `keep record` takes the inventory
 // before the redesign, `keep check` compares the redesigned page and fails when something went
 // missing. Facts that appear only after the redesign are listed too, so invented numbers get a look.
+// It also records what makes the page the client's own (src/brand.mjs): a lost or distorted logo, or a call, booking,
+// purchase or enquiry gone from the first screen, fails; colours, typefaces, headings, photographs and order are listed
+// for review.
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {launchBrowser} from '../vendor/lintapple/src/browser.js';
 import {scanTarget} from './scan.mjs';
+import {collectBrand,compareBrand} from './brand.mjs';
 
 /** Runs in the page. Collects targets and facts only, never field values. */
 export function collectKeep(){
@@ -35,13 +39,25 @@ export function collectKeep(){
  return {url:location.href,links:[...new Set(links)],anchors:[...new Set(anchors)],forms,fields,facts,title:document.title};
 }
 
+async function open(browser,target,viewport,timeoutMs){
+ const page=await (await browser.newContext({viewport,serviceWorkers:'block'})).newPage();
+ await page.goto(scanTarget(target),{waitUntil:'load',timeout:timeoutMs});
+ await page.waitForLoadState('networkidle',{timeout:8000}).catch(()=>{});
+ return page;
+}
+
 async function inventory(target,{timeoutMs=45000}={}){
  const browser=await launchBrowser({timeout:timeoutMs});
  try{
-  const page=await (await browser.newContext({viewport:{width:1440,height:900},serviceWorkers:'block'})).newPage();
-  await page.goto(scanTarget(target),{waitUntil:'load',timeout:timeoutMs});
-  await page.waitForLoadState('networkidle',{timeout:8000}).catch(()=>{});
-  return await page.evaluate(collectKeep);
+  const page=await open(browser,target,{width:1440,height:900},timeoutMs);
+  const inv=await page.evaluate(collectKeep);
+  // Walk the page so lazy photographs load, then measure the brand from the top.
+  await page.evaluate(async()=>{const max=Math.min(document.documentElement.scrollHeight,30000);for(let y=0;y<max;y+=700){scrollTo(0,y);await new Promise(r=>setTimeout(r,80));}scrollTo(0,0);await new Promise(r=>setTimeout(r,300));});
+  await page.waitForLoadState('networkidle',{timeout:5000}).catch(()=>{});
+  const desktop=await page.evaluate(collectBrand,{full:true});
+  const phone=await open(browser,target,{width:390,height:844},timeoutMs);
+  const mobile=await phone.evaluate(collectBrand,{full:false});
+  return {...inv,brand:{desktop,mobile}};
  }finally{await browser.close();}
 }
 
@@ -68,9 +84,11 @@ export function compareKeep(before,after){
   validation:weakened(before.fields,after.fields,fieldKey),
   facts:missing(before.facts,after.facts),
   added:missing(after.facts,before.facts),
-  anchors:missing(before.anchors||[],after.anchors||[])
+  anchors:missing(before.anchors||[],after.anchors||[]),
+  // Inventories recorded before the brand check have none; record again to get it.
+  brand:before.brand&&after.brand?compareBrand(before.brand,after.brand):null
  };
- out.ok=!out.links.length&&!out.forms.length&&!out.fields.length&&!out.validation.length&&!out.facts.length;
+ out.ok=!out.links.length&&!out.forms.length&&!out.fields.length&&!out.validation.length&&!out.facts.length&&!out.brand?.fail.length;
  return out;
 }
 
