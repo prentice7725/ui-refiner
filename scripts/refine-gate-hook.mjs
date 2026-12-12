@@ -21,7 +21,7 @@ export async function refineGateProblems(cwd,now=Date.now()){
   const before=await readJson(inv),check=await readJson(path.join(cwd,'ui-refiner-keep-check.json'));
   const page=before?.target&&!/^https?:/i.test(before.target)?path.resolve(cwd,before.target):null,pageTime=page?await mtime(page):null;
   if(!check)problems.push('run `ui-refiner keep check <page>`: nothing confirms the redesign kept the links, forms, fields and figures');
-  else if(!check.ok)problems.push(`restore what \`ui-refiner keep check\` reported lost (${['links','forms','fields','facts'].filter(k=>check[k]?.length).map(k=>`${k}: ${check[k].slice(0,5).join(', ')}`).join('; ')}), then run it again`);
+  else if(!check.ok)problems.push(`restore what \`ui-refiner keep check\` reported lost (${['links','forms','fields','validation','facts'].filter(k=>check[k]?.length).map(k=>`${k}: ${check[k].slice(0,5).join(', ')}`).join('; ')}), then run it again`);
   else if(pageTime&&Date.parse(check.checkedAt)<pageTime)problems.push('the page changed after the last `ui-refiner keep check`; run it again');
  }
  const dir=path.join(cwd,'refine-directions'),pickTime=await mtime(path.join(dir,'PICK.json'));

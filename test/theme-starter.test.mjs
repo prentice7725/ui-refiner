@@ -70,7 +70,7 @@ test('theme starter: writes the theme, brand.css and STARTER.md for every theme,
    const out=path.join(tmp,theme.id);
    if(!hasColour){await assert.rejects(themeStarter(theme.id,{out,brand:'#c8102e',render:false}),/no colour of its own/);}
    const r=await themeStarter(theme.id,{out,brand:hasColour?'#c8102e':undefined,face:'SUIT',render:false});
-   assert.deepEqual((await fs.readdir(out)).sort(),['STARTER.md','brand.css','theme.css','theme.md']);
+   assert.deepEqual((await fs.readdir(out)).filter(f=>!f.startsWith('.')).sort(),['STARTER.md','brand.css','theme.css','theme.md']);
    assert.equal(await fs.readFile(path.join(out,'theme.css'),'utf8'),css,`${theme.id}: theme.css copied unchanged`);
    const brand=await fs.readFile(path.join(out,'brand.css'),'utf8'),doc=await fs.readFile(path.join(out,'STARTER.md'),'utf8');
    assert.match(brand,/--text: "SUIT", /);
@@ -106,7 +106,7 @@ test('theme starter: --variant statement copies the stand-out variant and links 
   for(const id of withVariant){
    const out=path.join(tmp,id),r=await themeStarter(id,{out,variant:'statement',render:false});
    assert.equal(r.variant,'statement');
-   assert.deepEqual((await fs.readdir(out)).sort(),['STARTER.md','brand.css','statement.css','theme.css','theme.md']);
+   assert.deepEqual((await fs.readdir(out)).filter(f=>!f.startsWith('.')).sort(),['STARTER.md','brand.css','statement.css','theme.css','theme.md']);
    assert.equal(await fs.readFile(path.join(out,'statement.css'),'utf8'),await fs.readFile(path.join(THEMES_DIR,id,'statement.css'),'utf8'));
    const doc=await fs.readFile(path.join(out,'STARTER.md'),'utf8');
    assert.ok(doc.indexOf('href="theme.css"')<doc.indexOf('href="statement.css"')&&doc.indexOf('href="statement.css"')<doc.indexOf('href="brand.css"'),`${id}: link order`);
@@ -122,5 +122,44 @@ test('theme starter: --variant statement copies the stand-out variant and links 
   }
   await assert.rejects(themeStarter('creative-dark',{out:tmp,variant:'statement',render:false}),/has no statement variant\. Themes with one: place-photo-quiet, care-white, business-white/);
   await assert.rejects(themeStarter('care-white',{out:tmp,variant:'loud',render:false}),/--variant takes statement/);
+ }finally{await fs.rm(tmp,{recursive:true,force:true});}
+});
+
+test('theme starter: a rerun replaces its own files but backs up the ones someone changed', async () => {
+ const tmp=await fs.mkdtemp(path.join(os.tmpdir(),'ui-refiner-starter-'));
+ try{
+  const first=await themeStarter('care-white',{out:tmp,brand:'#0b5cab',render:false});
+  assert.equal(first.backup,null);
+  const again=await themeStarter('care-white',{out:tmp,brand:'#c8102e',render:false});
+  assert.equal(again.backup,null,'untouched files are replaced without a backup');
+  await fs.appendFile(path.join(tmp,'brand.css'),'/* client tweak */\n');
+  const edited=await themeStarter('care-white',{out:tmp,brand:'#0b5cab',render:false});
+  assert.deepEqual(edited.backup.files,['brand.css']);
+  assert.match(await fs.readFile(path.join(edited.backup.dir,'brand.css'),'utf8'),/client tweak/);
+  assert.doesNotMatch(await fs.readFile(path.join(tmp,'brand.css'),'utf8'),/client tweak/);
+  assert.match(await fs.readFile(path.join(tmp,'STARTER.md'),'utf8'),/copied to `\.backup\/.+\/` before being replaced: `brand\.css`/);
+  assert.equal((await themeStarter('care-white',{out:tmp,brand:'#0b5cab',render:false})).backup,null,'the next run sees the new files as its own');
+ }finally{await fs.rm(tmp,{recursive:true,force:true});}
+});
+
+test('theme starter: a folder from an older version keeps files that differ from what would be written', async () => {
+ const tmp=await fs.mkdtemp(path.join(os.tmpdir(),'ui-refiner-starter-'));
+ try{
+  await fs.writeFile(path.join(tmp,'theme.css'),await fs.readFile(path.join(THEMES_DIR,'care-white','theme.css')));
+  await fs.writeFile(path.join(tmp,'brand.css'),':root{--brand:#123456}\n');
+  const r=await themeStarter('care-white',{out:tmp,render:false});
+  assert.deepEqual(r.backup.files,['brand.css'],'an identical theme.css is not backed up');
+ }finally{await fs.rm(tmp,{recursive:true,force:true});}
+});
+
+test('theme starter: ok separates a failed, an unchecked and a needless contrast check', async () => {
+ const tmp=await fs.mkdtemp(path.join(os.tmpdir(),'ui-refiner-starter-'));
+ try{
+  const skipped=await themeStarter('care-white',{out:tmp,brand:'#0b5cab',launch:async()=>{throw new Error('no browser');}});
+  assert.equal(skipped.contrastStatus,'skipped');assert.equal(skipped.ok,null);
+  const off=await themeStarter('care-white',{out:tmp,brand:'#0b5cab',render:false});
+  assert.equal(off.contrastStatus,'not-run');assert.equal(off.ok,null);
+  const plain=await themeStarter('care-white',{out:tmp,render:false});
+  assert.equal(plain.contrastStatus,'not-needed');assert.equal(plain.ok,true);
  }finally{await fs.rm(tmp,{recursive:true,force:true});}
 });

@@ -19,6 +19,21 @@ test('keep: lost links, forms, fields and figures fail; new figures are listed; 
  assert.deepEqual(r.facts,['409,847','4.7']);assert.deepEqual(r.added,['420,000','4.8']);
 });
 
+test('keep: a field that stays but accepts more, or one of two alike, is reported', () => {
+ const form='post /reserve',base={links:[],anchors:[],forms:[{action:'/reserve',method:'post'}],facts:[]};
+ const field=(over={})=>({name:'phone',type:'tel',required:true,form,rules:{pattern:'[0-9-]+',maxlength:'13'},...over});
+ assert.equal(compareKeep({...base,fields:[field()]},{...base,fields:[field()]}).ok,true);
+ const optional=compareKeep({...base,fields:[field()]},{...base,fields:[field({required:false,rules:{maxlength:'20'}})]});
+ assert.equal(optional.ok,false);assert.deepEqual(optional.fields,[]);
+ assert.deepEqual(optional.validation,['post /reserve › phone:tel required → optional','post /reserve › phone:tel pattern="[0-9-]+" → removed','post /reserve › phone:tel maxlength="13" → "20"']);
+ const twice=compareKeep({...base,fields:[field(),field({name:'phone',required:false,rules:{}})]},{...base,fields:[field()]});
+ assert.equal(twice.ok,false);assert.deepEqual(twice.fields,['post /reserve › phone:tel']);assert.deepEqual(twice.validation,[]);
+ const forms=compareKeep({...base,forms:[...base.forms,...base.forms],fields:[]},{...base,fields:[]});
+ assert.deepEqual(forms.forms,['post /reserve']);
+ const moved=compareKeep({...base,fields:[field()]},{...base,fields:[field({form:null})]});
+ assert.deepEqual(moved.fields,['post /reserve › phone:tel'],'a field moved out of its form no longer submits with it');
+});
+
 const page=(title,{licence='CC BY-SA 4.0',width=3000,height=2000,mime='image/jpeg',artist='<a href="x">Jane Roe</a>'}={})=>({title,index:1,imageinfo:[{url:'https://upload.example/'+title,thumburl:'https://thumb.example/'+title,width,height,mime,extmetadata:{LicenseShortName:{value:licence},Artist:{value:artist},LicenseUrl:{value:'https://creativecommons.org/licenses/by-sa/4.0'}}}]});
 
 test('photos: only open licences, real photos, the right size and orientation', () => {

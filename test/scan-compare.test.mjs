@@ -56,6 +56,9 @@ test('automatic comparison only picks up the last scan of the same page in the o
   await fs.writeFile(path.join(root,'scan.json'),JSON.stringify(scan()));
   assert.equal((await findAutoPrevious(root,'http://127.0.0.1:5173/pricing')).scan.aiLook.score,80,'same path on a dev server');
   assert.equal(await findAutoPrevious(root,'https://example.com/about'),null,'different page');
+  await fs.writeFile(path.join(root,'scan.json'),JSON.stringify(scan({url:'https://example.com/app#/home'})));
+  assert.equal(await findAutoPrevious(root,'https://example.com/app#/cart'),null,'another hash route is another page');
+  assert.ok(await findAutoPrevious(root,'https://example.com/app#/home'),'the same hash route');
   await fs.writeFile(path.join(root,'scan.json'),'not json');
   assert.equal(await findAutoPrevious(root,'https://example.com/pricing'),null,'unreadable scan is ignored');
  }finally{await fs.rm(root,{recursive:true,force:true});}
@@ -76,4 +79,31 @@ test('a scan from before per-element counting is compared by raw occurrences',()
  assert.deepEqual(c.quality,[]);assert.deepEqual(c.qualityTotal,{before:40,after:40});
  const d=compareScans(after,scan({quality:[{rule:'text-contrast',count:5,occurrences:9}]}),{lang:'en'});
  assert.deepEqual(d.qualityTotal,{before:20,after:5});
+});
+
+test('hash routes are pages, plain anchors are not',()=>{
+ assert.deepEqual(compareScans(scan({url:'https://example.com/#/home'}),scan({url:'https://example.com/#/cart'})).warnings,['different-page']);
+ assert.deepEqual(compareScans(scan({url:'https://example.com/#!/home'}),scan({url:'https://example.com/#!/cart'})).warnings,['different-page']);
+ assert.deepEqual(compareScans(scan({url:'https://example.com/pricing#faq'}),scan({url:'https://example.com/pricing#plans'})).warnings,['different-host']);
+ assert.deepEqual(compareScans(scan({url:'file:///C:/site/index.html#top'}),scan({url:'file:///C:/site/index.html'})).warnings,['different-host']);
+});
+
+test('a viewport the new scan could not measure is not counted as fixed',()=>{
+ const views=[{viewport:'desktop'},{viewport:'mobile'}];
+ const before=scan({views,quality:[{rule:'target-size',count:3,occurrences:3,viewports:['mobile']},{rule:'text-contrast',count:2,occurrences:2,viewports:['desktop']}]});
+ const after=scan({views:[{viewport:'desktop'},{viewport:'mobile',error:'Timeout 45000ms exceeded'}],quality:[],aiLook:{score:20,band:'low',signals:[]}});
+ const c=compareScans(before,after,{lang:'ko'});
+ assert.deepEqual(c.warnings,['unchecked-after']);assert.deepEqual(c.unchecked,{after:['mobile'],before:[]});
+ assert.deepEqual(c.quality.map(q=>[q.rule,!!q.unchecked]),[['target-size',true],['text-contrast',false]]);
+ assert.ok(c.signals.resolved.length&&c.signals.resolved.every(s=>s.unchecked));
+ const text=renderComparison(c,'ko',t=>t).join('\n');
+ assert.match(text,/mobile 화면을 측정하지 못했습니다/);assert.match(text,/- \? .+\(확인 못 함\)/);assert.match(text,/\| target-size \| 3 \| 0 \(확인 못 함\) \|/);
+ // A failed quality check leaves the signals measured, so only the quality rows are in doubt.
+ const q=compareScans(before,scan({views:[{viewport:'desktop'},{viewport:'mobile',qualityError:'checkPage failed'}],quality:[]}));
+ assert.deepEqual(q.warnings,['unchecked-after']);assert.ok(q.quality.find(r=>r.rule==='target-size').unchecked);
+ assert.ok(q.signals.resolved.every(s=>!s.unchecked));
+ // The other way round: what the earlier scan could not see may not be new.
+ const back=compareScans(after,before,{lang:'en'});
+ assert.deepEqual(back.warnings,['unchecked-before']);assert.ok(back.quality.find(r=>r.rule==='target-size').unchecked);
+ assert.match(renderComparison(back,'en',t=>t).join('\n'),/previous scan could not measure the mobile view/);
 });
