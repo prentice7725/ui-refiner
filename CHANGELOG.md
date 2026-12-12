@@ -2,7 +2,9 @@
 
 All notable changes to UI Refiner. Dates are in Asia/Tokyo. Versions follow `package.json`; the deep-gate report `version` field and comparison contexts carry the same number.
 
-## Unreleased
+## 0.17.0 — 2026-12-12
+
+Pages can be compared for how alike they look, and `keep` checks that a redesign kept the client's logo and first-screen actions. The check-reliability fixes from the review of 0.15.0, planned as 0.16, ship in this release.
 
 ### Added
 - `ui-refiner similarity <page|url|folder> [more]` reports how alike pages look, in the impression space the themes were built on (23 features of the rendered page and its desktop screenshot). It compares the given pages with each other, each page with the sample of the theme it started from (found from the `theme.css` it links: the starter's record, the file, or its first-line title for copies taken before a theme was renamed; or `--theme`), and each page with the measured sites of its trade or of the theme's family (`--trade`, `--country`): the three nearest, its archetype, and whether it reads as typical or stands out. Distances are read against the 2,326 measured KR/JP sites: half have another site within 1.72, 5% within 1.08 (**too close**), 25% within 1.43 (**close**). Pairs that are too close or close list what they share (first-screen structure, faces, accent, a non-white surface) and the features both hold far from the middle. It writes `similarity.json`, `SIMILARITY.md` and `similarity.html`, a sheet of first screens side by side in Korean, Japanese or English. It is advisory (exit 0). On the nine real sites a theme was applied to in November (four Japanese, five Korean, nine themes) no two pages came closer than 1.80. Two came close to their theme's sample (リハビリの家 with `care-corporate` at 1.14, MSV with `creative-dark` at 1.24), and two redesigns had their own original site among the nearest measured sites (금산인삼몰 at 1.31, 交建設計 at 3.37). The skill runs it after building from a theme.
