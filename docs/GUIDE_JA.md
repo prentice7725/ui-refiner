@@ -15,7 +15,7 @@ npm link                                   # 任意：どこからでも `ui-ref
 
 ui-refiner scan your-site.example          # 公開中のページを点検
 ui-refiner scan localhost:5173             # 開発サーバー。修正後に同じコマンドを再実行すると変化が分かる
-ui-refiner keep record index.html                                  # リファイン前にリンク・フォーム・数値を記録
+ui-refiner keep record index.html                                  # リファイン前にリンク・フォーム・数値・ロゴ・ファーストビューの行動を記録
 ui-refiner directions deal refine-directions --kind service --tone calm --lang ja   # 3つのレーン（familiar・tailored・bold）にヒーロー構成、各レーンの要素（地色・色系統・マテリアル）、避ける書体を割り当て
 ui-refiner directions refine-directions     # デザイン案（.html）を並べて比較し、1つ選ぶ
 ui-refiner directions record refine-directions --pick B                # 選んだ方針を記録（別のクライアントには別の方針）
@@ -24,7 +24,7 @@ ui-refiner photos "dentist chair" --out assets/stand-in             # 実際の�
 ui-refiner directions verify refine-directions index.html             # 仕上がりが選んだ構成を保っているか確認
 ui-refiner system extract index.html                                  # 選んだデザインをサイトの他のページ用に保存
 ui-refiner system check about.html pricing.html                       # 他のページがそのデザインを保っているか確認
-ui-refiner keep check index.html                                   # リファイン後のページで記録項目のうち1つでも失われたら exit 1
+ui-refiner keep check index.html                                   # 記録項目、ロゴ、ファーストビューの電話・予約・購入のどれかが失われたら exit 1
 ui-refiner stress index.html                                       # 長いラベル・メール・電話番号・大きな数字を入れて 320/390/1440px で確認、崩れたら exit 1
 ui-refiner similarity index.html other-client/index.html           # 成果物どうし、元のテーマのサンプル、同じ業種の実測サイトとどれだけ似ているかを比較シートで確認
 ui-refiner prefer add surface paper --said "クリーム色の背景はもうやめて"   # この人が望まないもの。以後の割り当てから除外

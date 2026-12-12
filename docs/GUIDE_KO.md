@@ -15,7 +15,7 @@ npm link                                   # 선택: 어디서든 `ui-refiner` �
 
 ui-refiner scan your-site.example          # 운영 중인 페이지 점검
 ui-refiner scan localhost:5173             # 개발 서버. 고친 뒤 같은 명령을 다시 실행하면 변화 확인
-ui-refiner keep record index.html                                  # 리파인 전에 링크·폼·수치 목록 저장
+ui-refiner keep record index.html                                  # 리파인 전에 링크·폼·수치·로고·첫 화면 행동 목록 저장
 ui-refiner directions deal refine-directions --kind service --tone calm --lang ko   # 세 레인(familiar·tailored·bold)에 히어로 구조, 각 레인의 요소(표면·색 계열·머티리얼), 피할 서체를 배정
 ui-refiner directions refine-directions     # 디자인 시안(.html) 세 개를 나란히 비교해 하나 고르기
 ui-refiner directions record refine-directions --pick B                # 고른 방향 기록(다른 고객에겐 다른 방향)
@@ -24,7 +24,7 @@ ui-refiner photos "dentist chair" --out assets/stand-in             # 실제 사
 ui-refiner directions verify refine-directions index.html             # 완성본이 고른 구조를 지켰는지 확인
 ui-refiner system extract index.html                                  # 고른 디자인을 사이트의 다른 페이지용 규칙으로 저장
 ui-refiner system check about.html pricing.html                       # 다른 페이지가 그 디자인을 지켰는지 확인
-ui-refiner keep check index.html                                   # 리파인한 페이지가 기록한 항목 중 하나라도 잃으면 exit 1
+ui-refiner keep check index.html                                   # 기록한 항목, 로고, 첫 화면의 전화·예약·구매 중 하나라도 잃으면 exit 1
 ui-refiner stress index.html                                       # 긴 라벨·이메일·전화번호·큰 숫자를 넣어 320/390/1440px에서 확인, 깨지면 exit 1
 ui-refiner similarity index.html other-client/index.html           # 결과물끼리, 출발한 테마 샘플, 같은 업종 실측 사이트와 얼마나 닮았는지 비교 시트로 확인
 ui-refiner prefer add surface paper --said "크림 바탕은 이제 그만"   # 이 사람이 원하지 않는 것, 이후 배정에서 제외
