@@ -7,23 +7,9 @@ import fs from 'node:fs';
 import {readFeatures,file} from './lib.mjs';
 
 const rows=readFeatures();
-const lg=v=>Math.log1p(Math.max(0,v||0));
-// Feature, extractor, weight. Groups: imagery, colour, density, type, shape.
-export const F=[
- ['photo first screen',r=>r.px1.photo,1.2],['photo 4 screens',r=>r.px4.photo,1],['full-bleed hero',r=>r.heroFull,.8],['photos (log)',r=>lg(r.photos),.6],
- ['white',r=>r.px4.white,1],['dark',r=>r.px4.dark,1],['lightness',r=>r.px4.lum,.6],['colourful',r=>r.px4.colorful,1],['saturation',r=>r.px4.sat,.6],['hue bins',r=>r.px4.hueBins,.6],
- ['edges',r=>r.px4.edge,1],['elements (log)',r=>lg(r.elements),.8],['text (log)',r=>lg(r.textLen),.8],['nav items',r=>r.navCount,.5],['card groups',r=>Math.min(6,r.cardGroups),.5],['screens',r=>Math.min(20,r.screens||0),.7],
- ['display/body',r=>Math.min(8,r.ratio||1),.8],['display px (log)',r=>lg(r.display),.6],['serif display',r=>r.serif||0,.7],['centred',r=>r.centeredRatio||0,.6],
- ['radius',r=>Math.min(24,r.radius||0),.4],['rounded',r=>r.roundedRatio||0,.4],['hairlines (log)',r=>lg(r.hairlines),.4]
-];
-export const raw=r=>F.map(([,f])=>{const v=f(r);return Number.isFinite(v)?v:0;});
-/** Standardizes on the given base rows: values clipped at ±3 sd and weighted. */
-export function standardizer(base){
- const X0=base.map(raw);
- const mean=F.map((_,j)=>X0.reduce((s,x)=>s+x[j],0)/X0.length),sd=F.map((_,j)=>Math.sqrt(X0.reduce((s,x)=>s+(x[j]-mean[j])**2,0)/X0.length)||1);
- return x=>x.map((v,j)=>Math.max(-3,Math.min(3,(v-mean[j])/sd[j]))*F[j][2]);
-}
-export const d2=(a,b)=>{let s=0;for(let i=0;i<a.length;i++)s+=(a[i]-b[i])**2;return s;};
+// The features, weights and standardization are shared with `ui-refiner similarity` (src/impression.mjs).
+import {F,raw,standardizer,d2} from '../../src/impression.mjs';
+export {F,raw,standardizer,d2};
 
 const run=process.argv[1]?.replace(/\\/g,'/').endsWith('archetypes/cluster.mjs');
 if(run){
