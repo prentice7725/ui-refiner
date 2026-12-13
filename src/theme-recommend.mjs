@@ -67,7 +67,7 @@ async function readPage(target,{timeoutMs=45000}={}){
 }
 
 /** Pure scoring of the themes for a page that has been read; exported for tests. */
-export function rankThemes(page,profiles,lex,{trade}={}){
+export function rankThemes(page,profiles,lex,{trade,memory}={}){
  // Family and trade: from the words, unless the person named them.
  const named=trade?(FAMILIES[trade]?{family:trade}:familyOf(trade)?{family:familyOf(trade),trade}:null):null;
  if(trade&&!named)throw new Error(`Unknown trade or family "${trade}": one of ${Object.keys(FAMILIES).join(', ')} or a trade of theirs`);
@@ -92,18 +92,23 @@ export function rankThemes(page,profiles,lex,{trade}={}){
   const lacksPhotos=!unmeasured&&PHOTO_ARCHETYPES.includes(t.archetype)&&(page.row?.photos??0)<3;
   const brandContrast=brand?Math.round(contrast(hexRgb(brand),hexRgb(t.ground))*10)/10:null;
   const score=Math.log(Math.max(pf,.001))+.6*Math.log(Math.max(tradeFit,.1))-.5*pen-(lacksPhotos?2:0);
-  return {theme:t.id,family:t.family,archetype:t.archetype,measuredIn:t.country,sites:t.sites,pFamily:pf,tradeFit:Math.round(tradeFit*100)/100,topTrade,
+  // The project's memory (src/memory.mjs): what the person approved or turned down for this client, with their words.
+  const rejected=memory?.rejected?.find(e=>e.axis==='theme'&&e.value===t.id)||null,approved=memory?.approved?.find(e=>e.axis==='theme'&&e.value===t.id)||null;
+  return {theme:t.id,rejected,approved,family:t.family,archetype:t.archetype,measuredIn:t.country,sites:t.sites,pFamily:pf,tradeFit:Math.round(tradeFit*100)/100,topTrade,
    tradeShare:topTrade?t.trades[topTrade]||0:0,familyShare:topTrade?Math.round((t.familyTrades[topTrade]||0)*100)/100:0,material,lacksPhotos,brand,brandContrast,ground:t.ground,score:Math.round(score*100)/100};
  }).sort((a,b)=>b.score-a.score);
- const ok=s=>s.pFamily>=.1&&!s.lacksPhotos;
+ const ok=s=>s.pFamily>=.1&&!s.lacksPhotos&&!s.rejected;
  let recommended=scored.filter(ok).slice(0,3);
  // When every theme of the page's family needs photographs it lacks, the catalogue says to fetch credited stand-ins
  // first and choose with them in hand: recommend that family's themes on that condition rather than none of them.
  const top=families[0]?.name;
  if(!recommended.some(s=>s.family===top)){
-  const cond=scored.filter(s=>s.family===top&&s.lacksPhotos).map(s=>({...s,needsPhotos:true}));
+  const cond=scored.filter(s=>s.family===top&&s.lacksPhotos&&!s.rejected).map(s=>({...s,needsPhotos:true}));
   recommended=[...cond,...recommended].slice(0,3);
  }
+ // A theme the person approved for this project goes first, whatever the measurements say; they are still listed.
+ const chosen=scored.find(s=>s.approved&&!s.rejected);
+ if(chosen)recommended=[chosen,...recommended.filter(s=>s.theme!==chosen.theme)].slice(0,3);
  const best=recommended[0];
  for(const s of recommended)s.reasons=reasonsFor(s);
  const picked=new Set(recommended.map(s=>s.theme)),others=scored.filter(s=>!picked.has(s.theme)).map(s=>({...s,reason:whyNot(s,best)}));
@@ -113,7 +118,8 @@ export function rankThemes(page,profiles,lex,{trade}={}){
 
 const range=m=>`${m.range[0]}–${m.range[1]}`;
 function reasonsFor(s){
- const r=s.needsPhotos?[`only with photographs: the page has ${s.material[0].value}; fetch credited stand-ins of the client's kind of place first (ui-refiner photos "<plain subject>"), or use the client's own`]:[];
+ const r=s.approved?[`approved for this project on ${s.approved.date}: “${s.approved.said}”`]:[];
+ if(s.needsPhotos)r.push(`only with photographs: the page has ${s.material[0].value}; fetch credited stand-ins of the client's kind of place first (ui-refiner photos "<plain subject>"), or use the client's own`);
  r.push(`purpose: the page reads as ${s.family}${s.pFamily<1?` (${pct(s.pFamily)})`:''}; this theme was measured on ${s.sites} ${s.family} sites (${s.measuredIn}, ${s.archetype})`);
  if(s.topTrade)r.push(s.tradeShare?`trade: ${pct(s.tradeShare)} of its sites are ${s.topTrade}, the trade the page reads as (${pct(s.familyShare)} of the family's sites in ${s.measuredIn})`:`trade: none of its measured sites are ${s.topTrade}, the trade the page reads as`);
  for(const m of s.material)r.push(m.unmeasured?`${m.word}: not measured (${m.unmeasured}); check the client has the photographs this theme needs, its sites carry ${range(m)}`:m.off?`${m.word}: the page has ${m.value}, its sites ${range(m)} (middle half)${m.side?`; ${m.side} nine in ten of them`:''}`:`${m.word}: ${m.value}, within its sites' ${range(m)}`);
@@ -121,6 +127,7 @@ function reasonsFor(s){
  return r;
 }
 function whyNot(s,best){
+ if(s.rejected)return `turned down for this project on ${s.rejected.date}: “${s.rejected.said}”`;
  if(s.pFamily<.1)return `serves ${s.family}; the page reads as ${best?.family??'another family'}`;
  if(s.lacksPhotos){const m=s.material[0];return `needs photographs (${s.archetype}): its sites carry ${range(m)}, the page has ${m.value}; only with the client's own photographs or credited stand-ins of the same kind`;}
  const worst=[...s.material].sort((a,b)=>b.off-a.off)[0];
@@ -130,9 +137,9 @@ function whyNot(s,best){
 }
 
 /** Reads a page and ranks the themes. */
-export async function recommendThemes(target,{trade,timeoutMs,lexicon=loadLexicon()}={}){
+export async function recommendThemes(target,{trade,timeoutMs,lexicon=loadLexicon(),memory}={}){
  const [page,profiles]=await Promise.all([readPage(target,{timeoutMs}),themeProfiles()]);
- const r=rankThemes(page,profiles,lexicon,{trade});
+ const r=rankThemes(page,profiles,lexicon,{trade,memory});
  return {target,url:page.url,lang:page.lang,...r,check:await betweenThemes(r.recommended[0]?.family)};
 }
 

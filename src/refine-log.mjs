@@ -319,7 +319,7 @@ const lookOf=(item,deal)=>{const dealt=deal?.structures?.find(x=>x.label===item.
  * Appends the picked direction (by label) from the last `directions` run to the log, with the directions shown but not
  * picked (`rejected`) and, when given, the person's own words about the choice (`said`). Only the pick's own fields feed
  * later deals; the rejected looks were never shipped, so they do not count as repeats across clients. Picking the familiar
- * direction also writes its plain typeface into the project's ui-refiner-allow.json, so later scans report it without scoring it.
+ * direction also writes its plain typeface into the project's .ui-refiner/allow.json, so later scans report it without scoring it.
  */
 export async function recordChoice(dir,{pick,page,log,said}={}){
  const root=path.resolve(dir);

@@ -28,6 +28,8 @@ ui-refiner system check about.html pricing.html                       # 他の�
 ui-refiner keep check index.html                                   # 記録項目、ロゴ、ファーストビューの電話・予約・購入のどれかが失われたら exit 1
 ui-refiner stress index.html                                       # 長いラベル・メール・電話番号・大きな数字を入れて 320/390/1440px で確認、崩れたら exit 1
 ui-refiner similarity index.html other-client/index.html           # 成果物どうし、元のテーマのサンプル、同じ業種の実測サイトとどれだけ似ているかを比較シートで確認
+ui-refiner memory show                                        # このプロジェクトの記憶：元のブランド、承認・却下したデザイン、最近の実行
+ui-refiner memory reject theme care-white --said "too cold"   # この顧客で却下されたデザインを本人の言葉とともに記録
 ui-refiner prefer add surface paper --said "クリーム色の背景はもうやめて"   # この人が望まないもの。以後の割り当てから除外
 ```
 
