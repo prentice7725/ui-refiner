@@ -19,6 +19,7 @@ ui-refiner keep record index.html                                  # record link
 ui-refiner directions deal refine-directions --kind service --tone calm --lang en   # assign hero structures, lane elements (surface, color family, or material), and faces to avoid across the three lanes
 ui-refiner directions refine-directions     # compare three design-direction mocks (.html) side by side and pick one
 ui-refiner directions record refine-directions --pick B                # record the choice so other clients get something else
+ui-refiner theme recommend index.html                              # up to three themes for the page, with measured reasons; why each other theme does not fit
 ui-refiner theme starter care-white --brand "#0b5cab"           # copy a measured theme with brand.css; list needed photos and contrast breaks
 ui-refiner photos "dentist chair" --out assets/stand-in             # fetch credited stand-in photos (Wikimedia Commons) until real photos arrive
 ui-refiner directions verify refine-directions index.html             # verify the applied page kept the chosen structure
