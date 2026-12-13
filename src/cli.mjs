@@ -21,9 +21,10 @@ import {loadMaterials} from './materials.mjs';
 import {fetchStandIns} from './photos.mjs';
 import {recordKeep,checkKeep} from './keep.mjs';
 import {stressPage} from './stress.mjs';
-import {listThemes,themeStarter} from './theme-starter.mjs';
+import {listThemes,themeStarter,THEMES_DIR,rootTokens,brandTokens} from './theme-starter.mjs';
 import {recommendThemes} from './theme-recommend.mjs';
-import {ALLOW_FILE,readAllow,addAllow,removeAllow} from './allow.mjs';
+import {findProject,readMemory,addDecision,retireDecision,recordBrand,addHistory,rejectedPrefs,approvedValue,AXES as MEMORY_AXES} from './memory.mjs';
+import {ALLOW_FILE,readProjectAllow,addAllow,removeAllow} from './allow.mjs';
 import {extractSystem,checkSystem} from './site-system.mjs';
 import {similarity} from './similarity.mjs';
 
@@ -57,7 +58,15 @@ const help=`UI Refiner 0.17.0 — de-AI web design review and UI quality gate
       saves openly licensed stand-in photographs from Wikimedia Commons with credits.json and a footer credit line;
       mark each on the page with data-stand-in, never present it as the client's own, replace it with real photos;
       each photo is saved as WebP at 640, 1024 and 1600px with a ready <img srcset> line (--no-optimise keeps the download)
-  ui-refiner allow add <signal> --reason "why it is deliberate" [--file ui-refiner-allow.json]
+  ui-refiner memory show [--json]
+  ui-refiner memory approve|reject <axis> <value> --said "the person's words" [--reason "why"] | memory retire <axis> <value>
+      the project's memory in .ui-refiner/ (found above a local page or the working directory, up to the repository
+      root): brand.json (the original's logo, colour, typefaces and first-screen actions, written by keep record),
+      decisions and rejected patterns (only with the person's words), history (keep check, theme recommend and theme
+      starter runs). Axes: theme, colour, hero, face, accent, surface, material. theme recommend leaves out rejected
+      themes and puts an approved one first; theme starter takes an approved colour and face (else the measured colour)
+      when --brand and --face are not given; directions deal leaves out rejected patterns
+  ui-refiner allow add <signal> --reason "why it is deliberate" [--file .ui-refiner/allow.json]
   ui-refiner allow remove <signal> | ui-refiner allow list
       keeps a list of AI-look signals this project uses on purpose (a brand typeface, a brand accent); the scan reports
       them without scoring them. Baseline quality issues cannot be allowed
@@ -139,15 +148,17 @@ try{
     const file=path.resolve(args.file||ALLOW_FILE);
     if(sub==='add'&&args._.length===3){const r=await addAllow(file,{signal:args._[2],reason:args.reason});console.log(`[ALLOW] ${args._[2]}: ${r.allow.at(-1).reason} → ${r.file}`);}
     else if(sub==='remove'&&args._.length===3){const r=await removeAllow(file,args._[2]);console.log(`[ALLOW] removed ${args._[2]} → ${r.file}`);}
-    else if(sub==='list'&&args._.length===2){const a=await readAllow(file);console.log(a.length?a.map(e=>`${e.signal}: ${e.reason}`).join('\n'):`No allowed signals (${file})`);}
+    else if(sub==='list'&&args._.length===2){const a=await readProjectAllow(file);console.log(a.length?a.map(e=>`${e.signal}: ${e.reason}`).join('\n'):`No allowed signals (${file})`);}
     else throw Error('Usage: ui-refiner allow add <signal> --reason "…" | allow remove <signal> | allow list');
   }
   else if(command==='keep'&&sub==='record'&&args._.length===3){
     const r=await recordKeep(args._[2],{out:args.out||'ui-refiner-keep.json'});
-    console.log(`[KEEP] ${r.inventory.links.length} links, ${r.inventory.forms.length} forms, ${r.inventory.fields.length} fields, ${r.inventory.facts.length} facts → ${r.file}`);
+    const brandFile=await recordBrand(findProject(args._[2]),{target:args._[2],brand:r.inventory.brand});
+    console.log(`[KEEP] ${r.inventory.links.length} links, ${r.inventory.forms.length} forms, ${r.inventory.fields.length} fields, ${r.inventory.facts.length} facts → ${r.file}`+(brandFile?`\n[MEMORY] the original's logo, colour, typefaces and first-screen actions → ${brandFile}`:''));
   }
   else if(command==='keep'&&sub==='check'&&args._.length===3){
     const r=await checkKeep(args._[2],{from:args.from||'ui-refiner-keep.json'});
+    await addHistory(findProject(args._[2]),'keep-check',{target:args._[2],ok:r.ok,lost:Object.fromEntries(['links','forms','fields','validation','facts'].map(k=>[k,r[k].length])),brandFail:r.brand?.fail??null,review:r.brand?.review.length??null});
     if(args.json)console.log(JSON.stringify(r,null,2));
     else{const part=(k,label)=>r[k].length?`\n  ${label}: ${r[k].join(', ')}`:'';console.log((r.ok?`[KEPT] links, forms, fields and facts are all still there${r.brand?', and so are the logo and the first-screen actions':''}`:'[LOST] the redesign dropped:')+part('links','links')+part('forms','forms')+part('fields','fields')+part('validation','validation loosened')+part('facts','facts')
       +(r.brand?.fail.length?r.brand.fail.map(f=>`\n  ${f}`).join(''):'')+(r.added.length?`\n  new facts to confirm (not on the original page): ${r.added.join(', ')}`:'')
@@ -167,7 +178,9 @@ try{
     console.log(args.json?JSON.stringify(themes,null,2):themes.map(t=>`${t.id.padEnd(24)} ${t.basis} (${t.sites} sites)${t.variants.length?` · variant: ${t.variants.join(', ')}`:''}`).join('\n'));
   }
   else if(command==='theme'&&sub==='recommend'&&args._.length===3){
-    const r=await recommendThemes(args._[2],{trade:args.trade});
+    const root=findProject(args._[2]),memory=await readMemory(root);
+    const r=await recommendThemes(args._[2],{trade:args.trade,memory});
+    await addHistory(root,'theme-recommend',{target:args._[2],family:r.family[0]?.name??null,trade:r.trade[0]?.name??null,recommended:r.recommended.map(t=>t.theme)});
     const pc=v=>`${Math.round(v*100)}%`,acts=Object.entries(r.actions).map(([k,v])=>`${k} “${v[0]}”`).join(', ');
     if(args.json)console.log(JSON.stringify(r,null,2));
     else console.log([
@@ -176,13 +189,25 @@ try{
       `[PAGE] ${r.photosUnmeasured?`photographs not measured (${r.photosUnmeasured})`:`${r.material.photos} photographs`}, ${r.material.textLen} characters of text, ${r.material.navCount} menu items${r.brand?`; brand colour ${r.brand}`:''}${acts?`; first screen: ${acts}`:''}`,
       ...r.recommended.map((t,i)=>`[RECOMMEND ${i+1}] ${t.theme} (measured in ${t.measuredIn}, ${t.archetype})\n${t.reasons.map(x=>`  ${x}`).join('\n')}`),
       r.recommended.length?'':'[RECOMMEND] none fits: name the trade with --trade, or start from the directions (SKILL.md)',
+      memory.approved.length||memory.rejected.length?`[MEMORY] ${memory.dir}: ${memory.approved.filter(e=>e.axis==='theme').length} theme(s) approved, ${memory.rejected.filter(e=>e.axis==='theme').length} turned down`:'',
       `[NOT] ${r.others.length} other themes:\n${r.others.map(t=>`  ${t.theme}: ${t.reason}`).join('\n')}`,
       r.check?`[CHECK] confirm in the client's content: ${r.check}`:'',
       r.recommended[0]?`[NEXT] ui-refiner theme starter ${r.recommended[0].theme}${r.brand?` --brand "${r.brand}"`:''}`:''
      ].filter(Boolean).join('\n'));
   }
   else if(command==='theme'&&sub==='starter'&&args._.length===3){
-    const r=await themeStarter(args._[2],{out:args.out||'ui-refiner-theme',brand:args.brand,face:args.face,lang:args.lang,variant:args.variant});
+    // The project's memory fills what the flags leave out: an approved colour (else the original's measured colour, when
+    // the theme has a colour of its own to replace) and an approved face. A theme the person turned down is warned about.
+    const root=findProject(null),memory=await readMemory(root),notes=[];
+    let brand=args.brand,face=args.face;
+    const hasColour=!!brandTokens(rootTokens(await fs.readFile(path.join(THEMES_DIR,args._[2],'theme.css'),'utf8').catch(()=>'')));
+    if(brand===undefined&&hasColour){const v=approvedValue(memory,'colour'),m=memory.brand?.colour;
+      if(v){brand=v;notes.push(`brand colour ${v} approved for this project`);}else if(m){brand=m;notes.push(`brand colour ${m} measured on the original by keep record (${memory.brand.measuredFrom}); approve another with memory approve colour`);}}
+    if(face===undefined){const v=approvedValue(memory,'face');if(v){face=v;notes.push(`typeface ${v} approved for this project`);}}
+    const turned=memory.rejected.find(e=>e.axis==='theme'&&e.value===args._[2]);
+    const r=await themeStarter(args._[2],{out:args.out||'ui-refiner-theme',brand,face,lang:args.lang,variant:args.variant});
+    await addHistory(root,'theme-starter',{theme:r.theme.id,variant:args.variant??null,brand:brand??null,face:face??null,out:r.dir});
+    if(!args.json){for(const n of notes)console.log(`[MEMORY] ${n}`);if(turned)console.log(`[WARN] ${r.theme.id} was turned down for this project on ${turned.date}: “${turned.said}”`);}
     if(args.json)console.log(JSON.stringify(r,null,2));
     else{
       const c=r.contrast;
@@ -221,6 +246,25 @@ try{
       +(r.photos.some(p=>p.variants)?`\nThe <img> paths are relative to ${r.base}; a page in another folder (a mock in refine-directions/) needs them adjusted, or pass --page <its html file>.\nUse each photo through its <img> line: keep srcset, width and height, set sizes to the width the photo really takes in the layout (for example "(min-width: 64em) 50vw, 100vw"), add fetchpriority="high" to the first-screen photo and loading="lazy" to the rest, and write a generic alt.`:'')
       +`\nCredit line for the footer:\n${r.credit}`);
   }
+  else if(command==='memory'&&sub==='show'&&args._.length===2){
+    const m=await readMemory(findProject(null));
+    if(args.json)console.log(JSON.stringify(m,null,2));
+    else if(!m.exists)console.log(`[MEMORY] none yet for ${m.root}: keep record writes the original's brand; memory approve|reject records decisions with the person's words`);
+    else{const e=x=>`${x.axis} ${x.value}  ${x.date}  “${x.said}”${x.reason?` (${x.reason})`:''}`,b=m.brand;
+      console.log([`[MEMORY] ${m.dir}`,
+        b?`[BRAND] measured on ${b.measuredFrom} (${b.date}): logo ${b.logo?(b.logo.file||b.logo.name||b.logo.kind):'none found'}; colour ${b.colour||'none clear'}${b.faces.length?`; typefaces ${b.faces.join(', ')}`:''}; first screen ${Object.keys(b.actions.desktop).join(', ')||'no actions'}`:'[BRAND] not recorded: run keep record on the original',
+        ...m.approved.map(x=>`[APPROVED] ${e(x)}`),...m.rejected.map(x=>`[TURNED DOWN] ${e(x)}`),
+        ...m.history.map(h=>`[HISTORY] ${h.date.slice(0,16).replace('T',' ')} ${h.command}${h.theme?` ${h.theme}`:''}${h.recommended?` → ${h.recommended.join(', ')}`:''}${h.ok!=null?` → ${h.ok?'kept':'lost'}`:''}`),
+        m.retired?`(${m.retired} retired or replaced entries kept in the files)`:''].filter(Boolean).join('\n'));}
+  }
+  else if(command==='memory'&&['approve','reject'].includes(sub)&&args._.length===4){
+    const r=await addDecision(findProject(null),{verdict:sub,axis:args._[2],value:args._[3],said:args.said,reason:args.reason,themes:(await listThemes()).map(t=>t.id),materials:(await loadMaterials()).map(m=>m.slug)});
+    console.log(`[MEMORY] ${sub==='approve'?'approved':'turned down'} ${r.entry.axis} ${r.entry.value} — “${r.entry.said}” → ${r.file}${r.ended?`\n[MEMORY] ended the earlier ${sub==='approve'?'rejection':'approval'} of it`:''}`);
+  }
+  else if(command==='memory'&&sub==='retire'&&args._.length===4){
+    const r=await retireDecision(findProject(null),{axis:args._[2],value:args._[3]});
+    console.log(r.retired?`[MEMORY] retired ${r.retired} entr${r.retired>1?'ies':'y'}`:`[MEMORY] no active entry for ${args._[2]} ${args._[3]} (axes: ${Object.keys(MEMORY_AXES).join(', ')})`);
+  }
   else if(command==='prefer'&&sub==='add'&&args._.length===4){
     const r=await addPref(args._[2],args._[3],{said:args.said,kind:args.kind,log:args.log,materials:(await loadMaterials()).map(m=>m.slug)});
     console.log(`[PREFER] avoid ${r.entry.axis} ${r.entry.value}${r.entry.kind?` on ${r.entry.kind} pages`:''} — "${r.entry.said}" → ${r.file}`);
@@ -242,7 +286,10 @@ try{
   }
   else if(command==='directions'&&sub==='deal'&&args._.length===3){
     if(args.seed!=null&&!/^\d+$/.test(String(args.seed)))throw new Error('--seed must be a whole number');
-    const r=await dealDirections(args._[2],{...(args.seed!=null?{seed:Number(args.seed)}:{}),log:args.log,noPhoto:!!args.noPhoto,kind:args.kind,trade:args.trade,tone:args.tone,lang:args.lang&&args.lang!=='auto'?args.lang:'en'});
+    // The person's preferences and this project's rejected patterns are both left out of the deal.
+    const projectRejected=rejectedPrefs(await readMemory(findProject(null,path.dirname(path.resolve(args._[2])))));
+    const r=await dealDirections(args._[2],{...(args.seed!=null?{seed:Number(args.seed)}:{}),log:args.log,noPhoto:!!args.noPhoto,kind:args.kind,trade:args.trade,tone:args.tone,lang:args.lang&&args.lang!=='auto'?args.lang:'en',
+      ...(projectRejected.length?{prefs:[...(await readPrefs(undefined,args.log)),...projectRejected]}:{})});
     if(args.json)console.log(JSON.stringify(r,null,2));
     else console.log((r.trade?(r.tradeMeasured?`[TRADE] ${r.trade}: A follows ${r.structures[0].measured.sites} human-made sites of this trade in ${r.structures[0].measured.country}\n`:`[TRADE] ${r.trade}: too few sites of this trade measured for this language; A follows the page kind\n`):'')+(r.tone?`[TONE] ${r.tone}: ${r.toneBrief}
 `:'')+r.structures.map(d=>`${d.label} · ${d.lane}: ${d.key} — ${d.brief}${d.humanShare!=null?` (${Math.round(d.humanShare*100)}% of human-made sites of this kind)`:''}${d.surface?`

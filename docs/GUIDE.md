@@ -28,6 +28,8 @@ ui-refiner system check about.html pricing.html                       # check th
 ui-refiner keep check index.html                                   # exit 1 if the refined page lost any recorded items, the logo, or a first-screen call/booking/purchase
 ui-refiner stress index.html                                       # test worst-case labels, emails, phone numbers, and figures at 320/390/1440px; exit 1 if anything breaks
 ui-refiner similarity index.html other-client/index.html           # how alike the pages look, against their theme sample and measured sites of the trade; side-by-side sheet
+ui-refiner memory show                                               # what this project remembers: the original's brand, approved and turned-down looks, recent runs
+ui-refiner memory reject theme care-white --said "too cold"          # record a look the person turned down for this client, with their words
 ui-refiner prefer add surface paper --said "no more cream grounds"   # record something this person does not want; later deals leave it out
 ```
 

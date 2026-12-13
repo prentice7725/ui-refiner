@@ -146,7 +146,7 @@ test('score breakdown: whole points per signal add up to the score, and the verd
 
 test('allow: a signal the project keeps on purpose is reported without being scored', async () => {
  const {mergeTells}=await import('../src/scan.mjs');
- const {readAllow,addAllow,removeAllow,findAllow,ALLOW_FILE}=await import('../src/allow.mjs');
+ const {readAllow,addAllow,removeAllow,findAllow,ALLOW_FILE,LEGACY_ALLOW_FILE}=await import('../src/allow.mjs');
  const fsp=await import('node:fs/promises'),os=await import('node:os'),path=await import('node:path');
  const m=quiet();m.typography={...m.typography,families:[{name:'noto sans kr',count:40}]};
  const plain=mergeTells([{viewport:'desktop',metrics:m}],'ko'),kept=mergeTells([{viewport:'desktop',metrics:m}],'ko',[{signal:'generic-type',reason:'brand typeface'}]);
@@ -155,7 +155,7 @@ test('allow: a signal the project keeps on purpose is reported without being sco
  assert.equal(g(kept).weight,0);assert.equal(g(kept).points,0);assert.equal(g(kept).allowed,'brand typeface');assert.ok(kept.score<plain.score);
  assert.equal(kept.breakdown.rows.reduce((n,r)=>n+r.points,0)+kept.breakdown.craft.reduce((n,c)=>n+c.points,0)+kept.breakdown.cap,kept.score);
  const md=renderScan({url:'http://x/',lang:'ko',aiLook:kept,quality:[],japanese:{japanese:false,issues:[]},views:[{viewport:'desktop',width:1440,screenshot:'scan-desktop.png'}],static:null});
- assert.match(md,/0 \(허용: brand typeface\)/);assert.match(md,/ui-refiner-allow\.json/);
+ assert.match(md,/0 \(허용: brand typeface\)/);assert.match(md,/\.ui-refiner\/allow\.json/);
  const dir=await fsp.mkdtemp(path.join(os.tmpdir(),'uir-allow-')),file=path.join(dir,ALLOW_FILE);
  assert.deepEqual(await readAllow(file),[],'a missing file is an empty list');
  await addAllow(file,{signal:'generic-type',reason:'brand typeface'});await addAllow(file,{signal:'generic-type',reason:'house face'});
@@ -165,6 +165,13 @@ test('allow: a signal the project keeps on purpose is reported without being sco
  assert.equal(await findAllow(path.join(dir,'index.html'),os.tmpdir()),file,'found beside a local page');
  assert.equal(await findAllow('https://example.com/',dir),file,'found in the working directory for a URL');
  await removeAllow(file,'generic-type');assert.deepEqual(await readAllow(file),[]);
+ // The file of earlier versions is still found and read, and its entries move to the new one on the next change.
+ const old=await fsp.mkdtemp(path.join(os.tmpdir(),'uir-allow-legacy-'));
+ await fsp.writeFile(path.join(old,LEGACY_ALLOW_FILE),JSON.stringify({schemaVersion:1,allow:[{signal:'generic-type',reason:'house face'}]}));
+ assert.equal(await findAllow(path.join(old,'index.html')),path.join(old,LEGACY_ALLOW_FILE));
+ await addAllow(path.join(old,ALLOW_FILE),{signal:'default-accent',reason:'brand blue'});
+ assert.deepEqual((await readAllow(path.join(old,ALLOW_FILE))).map(e=>e.signal),['generic-type','default-accent']);
+ assert.equal(await findAllow(path.join(old,'index.html')),path.join(old,ALLOW_FILE),'the new file wins once it exists');
 });
 
 test('allow: the CLI adds, lists and removes an entry', async () => {

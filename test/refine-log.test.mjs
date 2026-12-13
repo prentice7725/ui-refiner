@@ -118,7 +118,7 @@ test('deal: a familiar, a tailored and a bold direction, each with its own lane 
  assert.equal(t.allowed,null);
  const fam2=await recordChoice(path.join(dir,'p','dirs'),{pick:'A',log});
  assert.equal(fam2.entry.lane,'familiar');
- assert.deepEqual(JSON.parse(await fs.readFile(path.join(dir,'p','ui-refiner-allow.json'),'utf8')).allow.map(e=>e.signal),['generic-type'],'a familiar pick records its plain typeface as deliberate in the project');
+ assert.deepEqual(JSON.parse(await fs.readFile(path.join(dir,'p','.ui-refiner','allow.json'),'utf8')).allow.map(e=>e.signal),['generic-type'],'a familiar pick records its plain typeface as deliberate in the project');
  const led=k=>['full-bleed','left+media','below-fold'].includes(k);
  for(let seed=0;seed<20;seed++){
   const x=await dealDirections(path.join(dir,'q'+seed,'dirs'),{log:path.join(dir,'none.json'),seed,kind:'software',tone:'calm',noPhoto:true});
