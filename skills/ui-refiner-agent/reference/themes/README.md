@@ -55,6 +55,8 @@ Browse the [desktop and mobile screenshots](GALLERY.md) on GitHub. For interacti
 
 ## Choosing a theme
 
+For a client with a page, `ui-refiner theme recommend <page>` makes the first reading of the steps below from measurements: the family and trade from the page's words, and the page's photographs, text and menu items against the measured sites of each theme. Confirm what it says against the client's content.
+
 1. The purpose family of the client's trade. Every theme of that family is a candidate, whichever country it was measured in; the count table above shows how common each look is in the client's own country, which matters when the client wants to look like its neighbours and not when it wants to stand apart.
 2. The archetype must suit the client's material:
    - **Photo-led and dark cinematic need the client's own photographs or video**, or credited stand-ins of the same kind of place, for the hero and most sections. Applied to a logistics page with no photographs, the dark theme read as a dark text template (20 November 2026). Without strong photographs, pick the white-quiet or standard-corporate theme of the same family instead.

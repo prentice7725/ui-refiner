@@ -124,7 +124,7 @@ export async function measurePage(target,{dir,timeoutMs=45000,ref=loadReference(
  const row=featureRow(d,mo,{desktopPng:readPng(desk),heights:{desktop:pngSize(desk)?.h,mobile:pngSize(path.join(dir,'scan-mobile.png'))?.h}});
  const accent=accentOf(d),x=ref.z(raw(row));
  let archetype=0;for(let c=1;c<ref.C.length;c++)if(d2(x,ref.C[c])<d2(x,ref.C[archetype]))archetype=c;
- return {target,url:r.url,lang:r.lang,aiLook:r.aiLook?.score??null,shot:desk,row,x,archetype:{index:archetype,name:NAMES[archetype]},
+ return {target,url:r.url,lang:r.lang,text:d.text||'',aiLook:r.aiLook?.score??null,shot:desk,row,x,archetype:{index:archetype,name:NAMES[archetype]},
   look:{hero:heroSkeleton(d.hero)??'below-fold',display:d.system?.fonts?.display??null,body:d.system?.fonts?.body??null,accent:accent?accentFamily(accent):null,bg:d.rootBackground?.rgb??null}};
 }
 

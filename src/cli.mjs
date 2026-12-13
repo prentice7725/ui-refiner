@@ -22,6 +22,7 @@ import {fetchStandIns} from './photos.mjs';
 import {recordKeep,checkKeep} from './keep.mjs';
 import {stressPage} from './stress.mjs';
 import {listThemes,themeStarter} from './theme-starter.mjs';
+import {recommendThemes} from './theme-recommend.mjs';
 import {ALLOW_FILE,readAllow,addAllow,removeAllow} from './allow.mjs';
 import {extractSystem,checkSystem} from './site-system.mjs';
 import {similarity} from './similarity.mjs';
@@ -71,6 +72,10 @@ const help=`UI Refiner 0.17.0 — de-AI web design review and UI quality gate
       swaps realistic worst-case values (long labels and headings, long emails and URLs, big numbers) into the
       rendered text at 320, 390 and 1440px and lists what broke with the usual fix (exit 1 when something broke)
   ui-refiner theme list [--json]
+  ui-refiner theme recommend <page|url> [--trade <trade|family>] [--json]
+      reads what the page is (its purpose family and trade, learned from the words of the measured sites) and what it
+      has (photographs, text, menu items, brand colour), and recommends up to three themes with the measurements
+      behind each; every other theme is listed with the reason it is ruled out or ranks lower
   ui-refiner theme starter <theme> [--out ui-refiner-theme] [--brand "#rrggbb"] [--face "Typeface name"] [--lang ko|ja] [--variant statement] [--json]
       copies a measured Korean or Japanese theme (theme.css, theme.md) and writes brand.css, which puts the client's
       colour and typeface on the theme's tokens, and STARTER.md, which lists the photographs the theme needs with
@@ -160,6 +165,21 @@ try{
   else if(command==='theme'&&sub==='list'&&args._.length===2){
     const themes=await listThemes();
     console.log(args.json?JSON.stringify(themes,null,2):themes.map(t=>`${t.id.padEnd(24)} ${t.basis} (${t.sites} sites)${t.variants.length?` · variant: ${t.variants.join(', ')}`:''}`).join('\n'));
+  }
+  else if(command==='theme'&&sub==='recommend'&&args._.length===3){
+    const r=await recommendThemes(args._[2],{trade:args.trade});
+    const pc=v=>`${Math.round(v*100)}%`,acts=Object.entries(r.actions).map(([k,v])=>`${k} “${v[0]}”`).join(', ');
+    if(args.json)console.log(JSON.stringify(r,null,2));
+    else console.log([
+      r.named?`[PURPOSE] ${r.family[0].name}${r.trade[0]?.name!==r.family[0].name?` · ${r.trade[0].name}`:''} (given)`
+       :`[PURPOSE] ${r.family.map(f=>`${f.name} ${pc(f.share)}`).join(', ')} · trade ${r.trade.map(f=>`${f.name} ${pc(f.share)}`).join(', ')} (from the page's words)`,
+      `[PAGE] ${r.photosUnmeasured?`photographs not measured (${r.photosUnmeasured})`:`${r.material.photos} photographs`}, ${r.material.textLen} characters of text, ${r.material.navCount} menu items${r.brand?`; brand colour ${r.brand}`:''}${acts?`; first screen: ${acts}`:''}`,
+      ...r.recommended.map((t,i)=>`[RECOMMEND ${i+1}] ${t.theme} (measured in ${t.measuredIn}, ${t.archetype})\n${t.reasons.map(x=>`  ${x}`).join('\n')}`),
+      r.recommended.length?'':'[RECOMMEND] none fits: name the trade with --trade, or start from the directions (SKILL.md)',
+      `[NOT] ${r.others.length} other themes:\n${r.others.map(t=>`  ${t.theme}: ${t.reason}`).join('\n')}`,
+      r.check?`[CHECK] confirm in the client's content: ${r.check}`:'',
+      r.recommended[0]?`[NEXT] ui-refiner theme starter ${r.recommended[0].theme}${r.brand?` --brand "${r.brand}"`:''}`:''
+     ].filter(Boolean).join('\n'));
   }
   else if(command==='theme'&&sub==='starter'&&args._.length===3){
     const r=await themeStarter(args._[2],{out:args.out||'ui-refiner-theme',brand:args.brand,face:args.face,lang:args.lang,variant:args.variant});

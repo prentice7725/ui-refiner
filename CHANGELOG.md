@@ -2,6 +2,11 @@
 
 All notable changes to UI Refiner. Dates are in Asia/Tokyo. Versions follow `package.json`; the deep-gate report `version` field and comparison contexts carry the same number.
 
+## Unreleased
+
+### Added
+- `ui-refiner theme recommend <page|url> [--trade <trade|family>]` recommends up to three themes for a page with the measurements behind each, and lists every other theme with the reason it is ruled out or ranks lower. The purpose family and trade come from the page's words, read by a logistic regression over character pairs (Korean, Japanese) and words, trained on the visible text of the 2,326 measured sites (`data/archetypes/lexicon.json`, built by `scripts/archetypes/lexicon.mjs`). Five-fold cross-validation: the right family first on 84% of sites and within the first two on 94%; the right trade (43) first on 64% and within the first three on 81%. Each theme is compared through the measured sites it was built from: which trades they are, how many photographs, how much text and how many menu items they carry, and the page's brand colour on the theme's ground. Photo-led and dark themes are ruled out under three photographs, as the themes README says; when every theme of the family needs photographs, they are recommended on condition of stand-ins. Images that did not load leave the photographs unmeasured instead of counting as none. On 12 Korean and Japanese pilot pages, with a lexicon trained without them, the family was right on all 12 and the theme chosen for them at the time was among the three on 10; the two others had no photographs, where the themes README rules that theme out.
+
 ## 0.17.0 — 2026-12-12
 
 Pages can be compared for how alike they look, and `keep` checks that a redesign kept the client's logo and first-screen actions. The check-reliability fixes from the review of 0.15.0, planned as 0.16, ship in this release.

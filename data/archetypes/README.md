@@ -10,6 +10,7 @@ The measured basis of the themes in `skills/ui-refiner-agent/reference/themes/`.
 | `purpose.json` | The six purpose families checked against the data | `purpose.mjs` |
 | `counts.json` | Sites per country, family and archetype (the table in the themes README) | `counts.mjs` |
 | `spec-<country>-<family>-<archetype>.json` | Measured values of one cell, the source of a theme's "Measured basis" | `spec.mjs` |
+| `lexicon.json` | What a page's words say about its purpose family (8,000 tokens) and trade (3,000 tokens): logistic regression on the visible text of the measured sites, read by `theme recommend` | `lexicon.mjs` |
 
 ## Order
 
@@ -20,9 +21,10 @@ node scripts/archetypes/trades.mjs
 node scripts/archetypes/purpose.mjs
 node scripts/archetypes/counts.mjs
 node scripts/archetypes/spec.mjs KR business 6       # one cell; repeat for each theme cell
+node scripts/archetypes/lexicon.mjs [--cv]           # family and trade lexicon; --cv reports five-fold accuracy first
 ```
 
-`features.mjs` and `spec.mjs` read the raw scans (`scan.json` and screenshots per site), which stay out of git. They are looked up in `local/reference-raw/genres/` (git-ignored), or in the folder named by `UI_REFINER_GENRES_RAW`. The other scripts need only the files here.
+`features.mjs`, `spec.mjs` and `lexicon.mjs` read the raw scans (`scan.json` and screenshots per site), which stay out of git. They are looked up in `local/reference-raw/genres/` (git-ignored), or in the folder named by `UI_REFINER_GENRES_RAW`. The other scripts need only the files here.
 
 ## The archetypes stay fixed
 

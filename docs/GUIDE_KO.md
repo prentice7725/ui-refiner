@@ -19,6 +19,7 @@ ui-refiner keep record index.html                                  # 리파인 �
 ui-refiner directions deal refine-directions --kind service --tone calm --lang ko   # 세 레인(familiar·tailored·bold)에 히어로 구조, 각 레인의 요소(표면·색 계열·머티리얼), 피할 서체를 배정
 ui-refiner directions refine-directions     # 디자인 시안(.html) 세 개를 나란히 비교해 하나 고르기
 ui-refiner directions record refine-directions --pick B                # 고른 방향 기록(다른 고객에겐 다른 방향)
+ui-refiner theme recommend index.html                              # 페이지에 맞는 테마 최대 3개와 실측 근거, 나머지 테마가 맞지 않는 이유
 ui-refiner theme starter care-white --brand "#0b5cab"           # 실측 테마 파일과 brand.css 내보내기, 필요한 사진과 브랜드 색 때문에 깨진 대비 목록
 ui-refiner photos "dentist chair" --out assets/stand-in             # 실제 사진이 오기 전까지 쓸 출처 표기 임시 사진(Wikimedia Commons)
 ui-refiner directions verify refine-directions index.html             # 완성본이 고른 구조를 지켰는지 확인
