@@ -23,7 +23,9 @@ import {recordKeep,checkKeep} from './keep.mjs';
 import {stressPage} from './stress.mjs';
 import {listThemes,themeStarter,THEMES_DIR,rootTokens,brandTokens} from './theme-starter.mjs';
 import {recommendThemes} from './theme-recommend.mjs';
-import {findProject,readMemory,addDecision,retireDecision,recordBrand,addHistory,rejectedPrefs,approvedValue,AXES as MEMORY_AXES} from './memory.mjs';
+import {responsiveCheck} from './responsive.mjs';
+import {recordTasks,checkTasks,readProjectTasks,addProjectTask,removeProjectTask,tasksFor} from './tasks.mjs';
+import {MEMORY_DIR,findProject,readMemory,addDecision,retireDecision,recordBrand,addHistory,rejectedPrefs,approvedValue,AXES as MEMORY_AXES} from './memory.mjs';
 import {ALLOW_FILE,readProjectAllow,addAllow,removeAllow} from './allow.mjs';
 import {extractSystem,checkSystem} from './site-system.mjs';
 import {similarity} from './similarity.mjs';
@@ -58,6 +60,21 @@ const help=`UI Refiner 0.18.0 — de-AI web design review and UI quality gate
       saves openly licensed stand-in photographs from Wikimedia Commons with credits.json and a footer credit line;
       mark each on the page with data-stand-in, never present it as the client's own, replace it with real photos;
       each photo is saved as WebP at 640, 1024 and 1600px with a ready <img srcset> line (--no-optimise keeps the download)
+  ui-refiner responsive <page|url> [--compare <original>] [--out ui-refiner-responsive] [--json]
+      narrows the page from 1920 to 320px in 10px steps and records every break with the exact widths where it
+      starts and ends: the page scrolling sideways (and what sticks out), text or controls on each other (a nav
+      collision in the header), text cut by its box; labels on two lines are listed for review, and the widths where
+      the layout switches. Fails (exit 1) on a break; with --compare, only on a break the original did not have at
+      those widths
+  ui-refiner tasks record <original> [--trade <family|trade>] [--out ui-refiner-tasks.json]
+  ui-refiner tasks check <page> [--from ui-refiner-tasks.json] [--json]
+      what visitors come to do (see the opening hours, call from a phone, start a booking, find the address or the
+      parking, see the rooms or products...) for the page's trade family, guessed from its words or named, plus the
+      project's own tasks: record finds each answer on the original, on the page or one link away, with the clicks and
+      screens it takes at 390 and 1440px; check fails (exit 1) when the redesign has lost a task the original served,
+      and lists more clicks or a deeper scroll for review
+  ui-refiner tasks add <id> --goal "what the visitor wants" [--answer "words|other words"] [--via "link words"] | tasks remove <id>
+      a task of this project's own, kept in .ui-refiner/tasks.json
   ui-refiner memory show [--json]
   ui-refiner memory approve|reject <axis> <value> --said "the person's words" [--reason "why"] | memory retire <axis> <value>
       the project's memory in .ui-refiner/ (found above a local page or the working directory, up to the repository
@@ -124,7 +141,7 @@ function parse(args){const out={_:[]};for(let i=0;i<args.length;i++){
   if(a==='--no-photo'){out.noPhoto=true;continue;}
   if(a==='--no-optimise'){out.noOptimise=true;continue;}
   if(a==='--help'){out.help=true;continue;}
-  if(!['--preset','--dir','--config','--url','--from','--out','--locale','--base','--format','--report','--query','--limit','--lang','--source','--compare','--pick','--page','--log','--kind','--trade','--tone','--count','--orientation','--system','--reason','--file','--seed','--said','--brand','--face','--variant','--theme','--country'].includes(a))throw new Error(`Unknown flag ${a}`);
+  if(!['--preset','--dir','--config','--url','--from','--out','--locale','--base','--format','--report','--query','--limit','--lang','--source','--compare','--pick','--page','--log','--kind','--trade','--tone','--count','--orientation','--system','--reason','--file','--seed','--said','--brand','--face','--variant','--theme','--country','--goal','--answer','--via','--need'].includes(a))throw new Error(`Unknown flag ${a}`);
   const value=args[++i];if(!value||value.startsWith('--'))throw new Error(`Missing value for ${a}`);
   const key=a.slice(2);if(out[key])throw new Error(`Duplicate flag ${a}`);out[key]=value;
 }return out;}
@@ -246,6 +263,47 @@ try{
       +(r.photos.some(p=>p.variants)?`\nThe <img> paths are relative to ${r.base}; a page in another folder (a mock in refine-directions/) needs them adjusted, or pass --page <its html file>.\nUse each photo through its <img> line: keep srcset, width and height, set sizes to the width the photo really takes in the layout (for example "(min-width: 64em) 50vw, 100vw"), add fetchpriority="high" to the first-screen photo and loading="lazy" to the rest, and write a generic alt.`:'')
       +`\nCredit line for the footer:\n${r.credit}`);
   }
+  else if(command==='responsive'&&args._.length===2){
+    const r=await responsiveCheck(sub,{compare:args.compare,out:args.out||'ui-refiner-responsive'});
+    const rt=x=>x.map(([a,b])=>a===b?`${a}px`:`${a}–${b}px`).join(', ');
+    if(args.json)console.log(JSON.stringify(r,null,2));
+    else console.log([
+      `[SWEEP] ${r.sweep.from}→${r.sweep.to}px every ${r.sweep.step}px, ${r.measured} widths measured, boundaries to the pixel${r.compare?`; compared with ${r.compare}`:''}`,
+      ...r.issues.filter(i=>i.broken).map(i=>`[${r.compare?(i.inOriginal?'ORIGINAL TOO':'NEW'):'BREAK'}] ${i.type} at ${rt(i.ranges)}: ${i.element}${i.by?` (${i.by}px out)`:''}`),
+      ...r.issues.filter(i=>!i.broken).map(i=>`[REVIEW] ${i.type} at ${rt(i.ranges)}: ${i.element}`),
+      ...r.switches.map(x=>`[LAYOUT] ${x.width}px: ${x.below} below, ${x.from} from here up`),
+      r.ok?`[OK] ${r.compare?'no break the original did not have':'no breaks'}`:`[FAIL] ${r.fresh} break(s)${r.compare?' the original did not have':''}`,
+      `→ ${path.join(r.dir,'RESPONSIVE.md')}`].join('\n'));
+    process.exitCode=r.ok?0:1;
+  }
+  else if(command==='tasks'&&(sub==='record'||sub==='check')&&args._.length===3){
+    const root=findProject(args._[2]),projectTasks=await readProjectTasks(path.join(root,MEMORY_DIR));
+    const where=v=>!v?'—':v.how==='page'?`${v.clicks?'behind a click, ':''}${v.screens} screens down`:`${v.clicks} click${v.clicks>1?'s (menu button, then the link)':''} via “${v.text}”`;
+    if(sub==='record'){
+      const r=await recordTasks(args._[2],{out:args.out||'ui-refiner-tasks.json',trade:args.trade,projectTasks});
+      console.log([`[FAMILY] ${r.family} (${r.familyFrom})`,
+        ...r.tasks.map(t=>t.served?`[TASK] ${t.id}: ${t.goal} — phone ${where(t.mobile)}${t.desktop!==undefined?`; desktop ${where(t.desktop)}`:''}${t.source==='project'?' (project)':''}`:`[SKIP] ${t.id}: ${t.goal} — the original does not serve it`),
+        `→ ${r.file}`].join('\n'));
+    }else{
+      const r=await checkTasks(args._[2],{from:args.from||'ui-refiner-tasks.json',projectTasks});
+      await addHistory(root,'tasks-check',{target:args._[2],ok:r.ok,lost:r.lost.map(t=>t.id),review:r.review.map(t=>t.id)});
+      const views=t=>Object.entries(t.views).map(([vp,v])=>`${vp==='mobile'?'phone':'desktop'} ${where(v.was)} → ${where(v.is)}`).join('; ');
+      if(args.json)console.log(JSON.stringify(r,null,2));
+      else console.log([...r.rows.map(t=>`[${t.status==='lost'?'LOST':t.status==='kept'?'KEPT':'REVIEW'}] ${t.id}: ${t.goal} — ${views(t)}`),
+        ...(r.skipped.length?[`[SKIP] not served by the original: ${r.skipped.join(', ')}`]:[]),
+        r.ok?`[OK] every task the original served can still be done`:`[FAIL] ${r.lost.length} task(s) the original served can no longer be done on this page`].join('\n'));
+      process.exitCode=r.ok?0:1;
+    }
+  }
+  else if(command==='tasks'&&sub==='add'&&args._.length===3){
+    const dir=path.join(findProject(null),MEMORY_DIR),t=await addProjectTask(dir,{id:args._[2],goal:args.goal,answer:args.answer,via:args.via,need:args.need});
+    console.log(`[TASKS] ${t.id}: ${t.goal} → ${path.join(dir,'tasks.json')}`);
+  }
+  else if(command==='tasks'&&sub==='remove'&&args._.length===3){
+    const dir=path.join(findProject(null),MEMORY_DIR);
+    if(!await removeProjectTask(dir,args._[2]))throw new Error(`no project task ${args._[2]} in ${path.join(dir,'tasks.json')}`);
+    console.log(`[TASKS] removed ${args._[2]}`);
+  }
   else if(command==='memory'&&sub==='show'&&args._.length===2){
     const m=await readMemory(findProject(null));
     if(args.json)console.log(JSON.stringify(m,null,2));
@@ -254,6 +312,7 @@ try{
       console.log([`[MEMORY] ${m.dir}`,
         b?`[BRAND] measured on ${b.measuredFrom} (${b.date}): logo ${b.logo?(b.logo.file||b.logo.name||b.logo.kind):'none found'}; colour ${b.colour||'none clear'}${b.faces.length?`; typefaces ${b.faces.join(', ')}`:''}; first screen ${Object.keys(b.actions.desktop).join(', ')||'no actions'}`:'[BRAND] not recorded: run keep record on the original',
         ...m.approved.map(x=>`[APPROVED] ${e(x)}`),...m.rejected.map(x=>`[TURNED DOWN] ${e(x)}`),
+        ...(await readProjectTasks(m.dir)).map(t=>`[TASK] ${t.id}: ${t.goal}${t.answer?` (answer “${t.answer}”)`:''}${t.via?` (via “${t.via}”)`:''}`),
         ...m.history.map(h=>`[HISTORY] ${h.date.slice(0,16).replace('T',' ')} ${h.command}${h.theme?` ${h.theme}`:''}${h.recommended?` → ${h.recommended.join(', ')}`:''}${h.ok!=null?` → ${h.ok?'kept':'lost'}`:''}`),
         m.retired?`(${m.retired} retired or replaced entries kept in the files)`:''].filter(Boolean).join('\n'));}
   }
