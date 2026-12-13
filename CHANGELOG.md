@@ -2,7 +2,9 @@
 
 All notable changes to UI Refiner. Dates are in Asia/Tokyo. Versions follow `package.json`; the deep-gate report `version` field and comparison contexts carry the same number.
 
-## Unreleased
+## 0.19.0 — 2026-12-13
+
+`responsive` finds the exact widths between 1920 and 320px where a page breaks, and `tasks` checks that visitors can still do what they came for, both against the original.
 
 ### Added
 - `ui-refiner responsive <page> [--compare <original>]` narrows the page from 1920 to 320px in 10px steps and bisects every boundary to the pixel. It records where the page starts scrolling sideways (and the element that sticks out), where text, controls or pictures land on each other (in the header or nav, a nav collision), and where a heading, button or link is cut by the box around it, each with the widths it spans; labels on two lines and the widths where the layout switches (the menu folds into a button, the widest row loses a column) are listed for review. Lines are compared where their letters are, not by their boxes; text in a closed `<details>`, hidden for screen readers, cut by a deliberate clamp, set on a photo or on a panel laid over one, and badges and slider controls placed on a picture are not breaks. With `--compare` it fails only on breaks the original did not have at those widths, matched by kind and by the client's words. Writes `RESPONSIVE.md`, `responsive.json` and a screenshot where each break starts. On nine Korean and Japanese pilot redesigns compared with their originals, five passed and four failed, each on a break confirmed on screen and missed by the three widths the other checks use: a booking button pushed 81px off the screen at 768–848px, a room photo covering the room names at 816–1315px, a hero headline pushed out of its photo frame on phones (320–767px), and the footer name 12px too wide at 320–331px.
