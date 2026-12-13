@@ -2,7 +2,9 @@
 
 All notable changes to UI Refiner. Dates are in Asia/Tokyo. Versions follow `package.json`; the deep-gate report `version` field and comparison contexts carry the same number.
 
-## Unreleased
+## 0.18.0 — 2026-12-13
+
+`theme recommend` reads a page's trade from its words and its material against each theme's measured sites, and each project keeps what was decided for its client in `.ui-refiner/`.
 
 ### Added
 - Project memory in `.ui-refiner/`, found above a local page or the working directory up to the repository root (never the global `~/.ui-refiner`). `keep record` writes `brand.json`: the original's logo, colour, typefaces and first-screen actions as measured. `ui-refiner memory approve|reject <axis> <value> --said "…"` records what the person approved or turned down for this client, on the axes theme, colour, hero, face, accent, surface and material; nothing gets in without their words, entries are retired rather than deleted, and approving something ends its rejection. `keep check`, `theme recommend` and `theme starter` add a short run to `history/`. `ui-refiner memory show` prints it all, and the skill runs it before a refine or a build. `theme recommend` leaves out a turned-down theme with the person's words and puts an approved one first; `theme starter` takes the approved colour and face, or the measured brand colour, when `--brand` and `--face` are not given, and warns about a turned-down theme; `directions deal` leaves out turned-down patterns as it leaves out the person's preferences. Checked on リハビリの家: the measured logo and colour (#006800) were recorded, the turned-down `care-white` was left out of the recommendation with the person's words, and the starter took the colour without `--brand`.
