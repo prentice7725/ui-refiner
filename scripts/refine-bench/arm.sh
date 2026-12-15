@@ -15,7 +15,9 @@ HERE="$(cd "$(dirname "$0")" && pw)"; R="$(cd "$HERE/../.." && pw)"; B="${BENCH_
 name="$arm${REP:+.$REP}"; ROOT="$(cd "${REFINER_ROOT:-$R}" && pw)"; MODEL="${MODEL:-claude-opus-5-5}"
 mkdir -p "$B/logs" "$B/meta"; B="$(cd "$B" && pw)"
 U="${UNSLOP_SKILL:-}"  # unslop 방식만 필요: 내려받은 unslop 저장소의 skills/unslop 경로
-d="$B/pages/$id/$name"; rm -rf "$d"; mkdir -p "$d"; cp "$B/pages/$id/before/index.html" "$d/index.html"; cd "$d"
+d="$B/pages/$id/$name"; rm -rf "$d"; mkdir -p "$d"; cp "$B/pages/$id/before/index.html" "$d/index.html"
+# snapshot-site.mjs로 저장한 실제 사이트는 이미지가 옆의 assets/에 있다
+[ -d "$B/pages/$id/before/assets" ] && cp -r "$B/pages/$id/before/assets" "$d/assets"; cd "$d"
 export NODE_USE_ENV_PROXY=1  # 프록시 뒤에서 node fetch(사진 받기)가 프록시를 쓰게 한다. 프록시가 없으면 영향 없음
 common=(--model "$MODEL" --strict-mcp-config --disable-slash-commands --permission-mode acceptEdits --output-format json)
 log="$B/logs/$name-$id"
