@@ -5,6 +5,9 @@ All notable changes to UI Refiner. Dates are in Asia/Tokyo. Versions follow `pac
 ## Unreleased
 
 - `ui-refiner evaluate <page> [--original <original>] [--trade <family|trade>]` runs scan, keep, responsive, tasks and similarity in one go and reports six axes side by side, each with its own status (good, review, problem, not measured) and no total: AI look, visual craft, brand, distinctiveness, usability and function. Visual craft adds alignment (the share of blocks on a shared edge) and spacing (how many gap values cover 90% of gaps) measured on the rendered page and compared with the original; spacing is reported only, alignment is a review only when it falls well below the original's. Closeness to the theme sample is a review, never a problem. Writes `EVALUATION.md` and `evaluation.json`; exit 1 when an axis has a problem. `/ui-refine` runs it last and reports the six axes.
+- `evaluate` judges contrast against the original as it judges layout breaks: more text below the contrast minimum than the original had is a problem; as many or fewer is a review, with the count in the note.
+- `responsive` and `evaluate` no longer report text or thumbnails hidden past the edge of a box that scrolls (a news list or a thumbnail strip in a box of its own) as lying on the sections below it. What an element paints is cut to every box above it that hides or scrolls its overflow; a fixed element escapes them, an absolute one those below its positioned ancestor.
+- `docs/REAL_USE_2026-12.md`: `/ui-refine` run end to end on eight Korean and Japanese small business sites not used in development, with Opus and Sonnet, judged with `evaluate` and by first screens. The bench saves real sites as local copies (`scripts/refine-bench/snapshot-site.mjs`) and has an owner-asks variant.
 
 ## 0.19.0 — 2026-12-13
 

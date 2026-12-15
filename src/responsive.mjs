@@ -46,6 +46,15 @@ export function measureWidth(){
   if(top.length)for(const el of top)issues.push({type:'overflow',key:keyOf(el),element:label(el),texts:[text(el)],by:Math.round(el.getBoundingClientRect().right-vw)});
   else issues.push({type:'overflow',key:'page',element:'the page',by:Math.round(overflow)});
  }
+ // The part of a box inside another, and the part of the page that the boxes around an element let show: every box
+ // up the tree that hides or scrolls its overflow cuts what its contents can paint.
+ const cutTo=(q,c)=>{const l=Math.max(q.left,c.left),r=Math.min(q.right,c.right),t=Math.max(q.top,c.top),b=Math.min(q.bottom,c.bottom);return {left:l,right:r,top:t,bottom:b,width:Math.max(0,r-l),height:Math.max(0,b-t)};};
+ // A fixed element escapes them all; an absolute one escapes those below its positioned ancestor.
+ const shownArea=el=>{let v={left:-1e9,right:1e9,top:-1e9,bottom:1e9,width:2e9,height:2e9},abs=false;
+  for(let a=el,first=true;a&&a!==document.body&&a!==document.documentElement;a=a.parentElement,first=false){const s=getComputedStyle(a);
+   if(!first&&!(abs&&s.position==='static')&&/hidden|clip|auto|scroll/.test(s.overflow+s.overflowX+s.overflowY))v=cutTo(v,a.getBoundingClientRect());
+   if(s.position==='fixed')break;abs=s.position==='absolute'?true:s.position==='static'?abs:false;}
+  return v;};
  // Text and controls: leaves that carry text of their own, plus controls and images.
  const clippedBy=[];
  const pool=[...document.body.querySelectorAll('a,button,input,select,textarea,label,img,svg,h1,h2,h3,h4,h5,h6,p,li,dt,dd,th,td,span,small,strong,em')]
@@ -65,7 +74,7 @@ export function measureWidth(){
     // 0.8em, roughly where the letters are, so two lines that only touch at their margins do not count.
     const fs=parseFloat(getComputedStyle(el).fontSize)||16;
     rs=[];for(const n of el.childNodes){if(n.nodeType!==3||!n.nodeValue.trim())continue;const g=document.createRange();g.selectNodeContents(n);
-     for(let q of g.getClientRects()){if(q.width<=1)continue;lines++;const cut=Math.max(0,(q.height-fs*.8)/2);q={left:q.left,right:q.right,top:q.top+cut,bottom:q.bottom-cut,width:q.width,height:q.height-2*cut};if(clip){const l=Math.max(q.left,clip.left),r=Math.min(q.right,clip.right),t=Math.max(q.top,clip.top),b=Math.min(q.bottom,clip.bottom);q={left:l,right:r,top:t,bottom:b,width:r-l,height:b-t};}
+     for(let q of g.getClientRects()){if(q.width<=1)continue;lines++;const cut=Math.max(0,(q.height-fs*.8)/2);q={left:q.left,right:q.right,top:q.top+cut,bottom:q.bottom-cut,width:q.width,height:q.height-2*cut};if(clip)q=cutTo(q,clip);
       if(q.width>1&&q.height>1)rs.push(q);else cutLines++;}}
     // A heading, button or link whose lines are cut off below or above by the box around it (a hero headline pushed
     // out of its photo frame on a phone). Not a slide moved aside, and not a closed fold (a box shorter than a line).
@@ -75,8 +84,9 @@ export function measureWidth(){
     if(el.matches('a')&&!rs.length)rs=[box];
    }
    // A picture larger than the box that frames it (object-fit, a cropped slide) paints only inside that box.
-   if(el.matches('img,svg,video,canvas,picture'))for(let a=el.parentElement,i=0;a&&a!==document.body&&i<4;a=a.parentElement,i++)if(/hidden|clip/.test(getComputedStyle(a).overflow)){const c=a.getBoundingClientRect();
-    rs=rs.map(q=>{const l=Math.max(q.left,c.left),r=Math.min(q.right,c.right),t=Math.max(q.top,c.top),b=Math.min(q.bottom,c.bottom);return {left:l,right:r,top:t,bottom:b,width:Math.max(0,r-l),height:Math.max(0,b-t)};}).filter(q=>q.width>1&&q.height>1);break;}
+   // Anything paints only inside the boxes that frame it: a picture larger than its frame (object-fit, a cropped slide),
+   // a thumbnail button scrolled out of its strip. What lies wholly outside them does not paint at all.
+   {const v=shownArea(el);rs=rs.map(q=>cutTo(q,v)).filter(q=>q.width>1&&q.height>1);if(!rs.length)return null;}
    const r=rs.length?{left:Math.min(...rs.map(q=>q.left)),right:Math.max(...rs.map(q=>q.right)),top:Math.min(...rs.map(q=>q.top)),bottom:Math.max(...rs.map(q=>q.bottom)),width:box.width,height:box.height}:box;
    return {el,r,rs:rs.length?rs:[box],bar:pinnedBar(el),nav:!!el.closest('nav,header,[role="navigation"],[role="banner"]')};
   }).filter(Boolean);
