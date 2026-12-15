@@ -12,6 +12,8 @@
 pw(){ pwd -W 2>/dev/null || pwd; }
 HERE="$(cd "$(dirname "$0")" && pw)"; R="$(cd "$HERE/../.." && pw)"; B="${BENCH_DIR:-$(pw)/refine-bench-out}"; arm="$1"; id="$2"
 [ -n "$arm" ] && [ -n "$id" ] || { echo "사용법: arm.sh <plain|unslop|refine[-이름]> <page id>" >&2; exit 2; }
+# 페이지 폴더로 옮겨 가기 전에 EXTRA_PROMPT를 절대 경로로 바꾼다 (상대 경로면 프롬프트가 조용히 비어 버린다)
+[ -n "${EXTRA_PROMPT:-}" ] && { [ -f "$EXTRA_PROMPT" ] || { echo "EXTRA_PROMPT 파일이 없습니다: $EXTRA_PROMPT" >&2; exit 2; }; EXTRA_PROMPT="$(cd "$(dirname "$EXTRA_PROMPT")" && pw)/$(basename "$EXTRA_PROMPT")"; }
 name="$arm${REP:+.$REP}"; ROOT="$(cd "${REFINER_ROOT:-$R}" && pw)"; MODEL="${MODEL:-claude-opus-5-5}"
 mkdir -p "$B/logs" "$B/meta"; B="$(cd "$B" && pw)"
 U="${UNSLOP_SKILL:-}"  # unslop 방식만 필요: 내려받은 unslop 저장소의 skills/unslop 경로

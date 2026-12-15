@@ -26,6 +26,14 @@ try{
  await page.waitForLoadState('networkidle',{timeout:10000}).catch(()=>{});
  await page.evaluate(async()=>{for(let y=0;y<document.body.scrollHeight;y+=600){scrollTo(0,y);await new Promise(r=>setTimeout(r,150));}scrollTo(0,0);});
  await page.waitForTimeout(2000);
+ // Scroll-reveal libraries (AOS, WOW, sal, ScrollReveal...) keep content at opacity 0 until their script runs.
+ // The copy has no scripts, so leave every such element in its revealed state, as a visitor sees it.
+ const revealed=await page.evaluate(()=>{let n=0;
+  for(const el of document.querySelectorAll('[data-aos],[data-sal],[data-scroll],[data-sr-id],.wow,.aos-init,[class*="fade"],[class*="reveal"],[class*="animate"]')){
+   const cs=getComputedStyle(el);if(cs.opacity!=='0'&&cs.visibility!=='hidden')continue;
+   el.style.setProperty('opacity','1','important');el.style.setProperty('visibility','visible','important');
+   el.style.setProperty('transform','none','important');el.style.setProperty('animation','none','important');el.style.setProperty('transition','none','important');n++;}
+  return n;});
  // Images to files, fonts to data URIs.
  await fs.mkdir(path.join(dir,'assets'),{recursive:true});
  const local={};
@@ -66,5 +74,5 @@ try{
  },{local,sheets});
  await fs.writeFile(out,html);
  const n=Object.values(local).filter(v=>v.startsWith('assets/')).length;
- console.log(`${url} → ${out} (${Math.round(html.length/1024)} KB, ${n} images, ${Object.keys(sheets).length} stylesheets)`);
+ console.log(`${url} → ${out} (${Math.round(html.length/1024)} KB, ${n} images, ${Object.keys(sheets).length} stylesheets, ${revealed} reveal elements shown)`);
 }finally{await browser.close();}
