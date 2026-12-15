@@ -28,7 +28,7 @@ runs node bin/ui-refiner.mjs evaluate examples/ai-slop-landing.html --original e
 test -s ui-refiner-evaluate/evaluation.json && test -s ui-refiner-evaluate/EVALUATION.md
 step "themes"
 node bin/ui-refiner.mjs theme list --json > /dev/null
-runs node bin/ui-refiner.mjs theme recommend examples/ai-slop-landing.html --trade cafe
+runs node bin/ui-refiner.mjs theme recommend examples/ai-slop-landing.html --trade restaurant
 node bin/ui-refiner.mjs theme starter care-white --out "$work/starter" --brand "#2f6f62" > /dev/null
 test -s "$work/starter/theme.css" && test -s "$work/starter/brand.css"
 

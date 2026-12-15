@@ -40,3 +40,16 @@ jobs:
           name: upstream-contracts
           path: artifacts/upstream-contracts/
           if-no-files-found: warn
+  fresh-install:
+    # The README quick start in an empty app folder, from a clean clone of the commit under test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.18.0'
+      - run: git checkout -B commit-under-test
+      - run: bash scripts/fresh-install.sh "file://$GITHUB_WORKSPACE" "$RUNNER_TEMP/fresh"
+        env:
+          PLAYWRIGHT_DEPS: --with-deps
