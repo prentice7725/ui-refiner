@@ -86,7 +86,10 @@ export function judge(m){
   if(!c&&!s)axes.push({id:'craft',status:'not measured',notes:[],measures:{}});
   else{
    if(s){const o=m.scanOriginal?` (the original ${m.scanOriginal.contrast})`:'';
-    if(s.contrast){st.push('problem');notes.push(`${s.contrast} text element(s) below the contrast minimum${o}`);}else notes.push(`text contrast meets the minimum${o}`);
+    // Judged like layout breaks, against the original: more failing text than it had is a problem; fewer, or as many,
+    // is still for review (a polish that lowers 38 failures to 7 has not made the page worse).
+    const oc=m.scanOriginal?.contrast;
+    if(s.contrast){const fewer=oc!=null&&s.contrast<=oc;st.push(fewer?'review':'problem');notes.push(`${s.contrast} text element(s) below the contrast minimum${o}${fewer?': no more than the original, still to fix':''}`);}else notes.push(`text contrast meets the minimum${o}`);
     if(s.contrastUnknown)notes.push(`${s.contrastUnknown} text element(s) over an image or gradient whose contrast could not be measured: check them on the screenshots`);}
    if(m.responsive){if(m.responsive.fresh){st.push('problem');notes.push(`${m.responsive.fresh} layout break(s) between 320 and 1920px${m.responsive.compared?' the original did not have':''}: ${m.responsive.first}`);}
     else notes.push(`no layout break between 320 and 1920px${m.responsive.compared?' the original did not have':''}`);}

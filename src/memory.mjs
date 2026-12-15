@@ -98,7 +98,9 @@ export async function recordBrand(root,{target,brand}){
 /** Appends one run to history/ (a small summary, never the page), keeping the newest few hundred. */
 export async function addHistory(root,command,summary){
  const dir=path.join(dirOf(root),'history'),stamp=new Date().toISOString().replace(/[:.]/g,'-');
- const file=await writeJson(path.join(dir,`${stamp}-${command}.json`),{command,date:new Date().toISOString(),...summary});
+ // Two runs in the same millisecond get their own files, numbered in order, so neither overwrites the other.
+ let n=0;while(fss.existsSync(path.join(dir,`${stamp}-${String(n).padStart(3,'0')}-${command}.json`)))n++;
+ const file=await writeJson(path.join(dir,`${stamp}-${String(n).padStart(3,'0')}-${command}.json`),{command,date:new Date().toISOString(),...summary});
  const all=(await fs.readdir(dir)).filter(f=>f.endsWith('.json')).sort();
  for(const f of all.slice(0,Math.max(0,all.length-HISTORY_KEEP)))await fs.rm(path.join(dir,f),{force:true});
  return file;

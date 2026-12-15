@@ -38,6 +38,9 @@ test('judge: without an original, brand, usability and function are not measured
 
 test('judge: craft is a problem for contrast or new layout breaks, a review for flat hierarchy or lost alignment', () => {
  assert.equal(byId(judge({scan:scan(0,'none',{contrast:3}),craft:craft(.7)})).craft.status,'problem');
+ // Against an original: more failing text than it had is a problem; fewer is for review.
+ assert.equal(byId(judge({scan:scan(0,'none',{contrast:3}),scanOriginal:scan(0,'none',{contrast:1}),craft:craft(.7)})).craft.status,'problem');
+ {const c=byId(judge({scan:scan(0,'none',{contrast:7}),scanOriginal:scan(0,'none',{contrast:38}),craft:craft(.7)})).craft;assert.equal(c.status,'review');assert.ok(c.notes.some(n=>/no more than the original/.test(n)));}
  // Text over an image whose contrast could not be measured is reported, not judged.
  {const c=byId(judge({scan:scan(0,'none',{contrastUnknown:4}),craft:craft(.7)})).craft;assert.equal(c.status,'good');assert.ok(c.notes.some(n=>/could not be measured/.test(n)));}
  assert.equal(byId(judge({scan:scan(0,'none'),craft:craft(.7),responsive:{fresh:2,compared:true,first:'overflow at 320px, div'}})).craft.status,'problem');

@@ -1,0 +1,1 @@
+The owner of this site asked you to improve it: they want it changed, not only reviewed. Take that as the request to change the page, whatever the score says; how much to change still follows the skill (a real brand is polished, not replaced).
