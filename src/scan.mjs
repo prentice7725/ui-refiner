@@ -163,7 +163,8 @@ export function groupQuality(views){
   const all=[...g.elements.values()],picked=[],seen=new Set();
   for(const e of all)if(!seen.has(e.key)&&picked.length<3){seen.add(e.key);picked.push(e);}
   for(const e of all)if(picked.length<3&&!picked.includes(e))picked.push(e);
-  return {rule:g.rule,count:all.length,occurrences:g.occurrences,viewports:[...g.viewports],examples:picked.map(({selector,message})=>({selector,message}))};
+  // undetermined: elements the rule could not measure (text over an image or a gradient), reported apart from proven failures.
+  return {rule:g.rule,count:all.length,undetermined:all.filter(e=>/could not be (measured|determined)/i.test(e.message||'')).length,occurrences:g.occurrences,viewports:[...g.viewports],examples:picked.map(({selector,message})=>({selector,message}))};
  }).sort((a,b)=>b.count-a.count);
 }
 
