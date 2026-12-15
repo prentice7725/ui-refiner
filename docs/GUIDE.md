@@ -30,6 +30,7 @@ ui-refiner stress index.html                                       # test worst-
 ui-refiner responsive index.html --compare https://client.example/  # 1920→320px in 10px steps: where it scrolls sideways, overlaps or cuts text, to the pixel; exit 1 on breaks the original did not have
 ui-refiner tasks record https://client.example/                     # what visitors come to do (hours, call, booking, address, rooms...), where the original answers it
 ui-refiner tasks check index.html                                   # exit 1 if a task the original served can no longer be done; more clicks or deeper scrolling listed for review
+ui-refiner evaluate index.html --original https://client.example/  # six axes judged apart (AI look, visual craft, brand, distinctiveness, usability, function), no total; exit 1 if one has a problem
 ui-refiner similarity index.html other-client/index.html           # how alike the pages look, against their theme sample and measured sites of the trade; side-by-side sheet
 ui-refiner memory show                                               # what this project remembers: the original's brand, approved and turned-down looks, recent runs
 ui-refiner memory reject theme care-white --said "too cold"          # record a look the person turned down for this client, with their words

@@ -30,6 +30,7 @@ ui-refiner stress index.html                                       # 긴 라벨�
 ui-refiner responsive index.html --compare https://client.example/  # 1920→320px를 10px씩 좁히며 가로 스크롤·겹침·잘림이 시작되는 너비를 1px 단위로 찾음, 원본에 없던 깨짐이면 exit 1
 ui-refiner tasks record https://client.example/                     # 방문자가 하러 오는 일(진료시간·전화·예약·위치·객실 등)을 원본에서 어디서 찾는지 기록
 ui-refiner tasks check index.html                                   # 원본에서 되던 과업이 안 되면 exit 1, 클릭이 늘거나 더 내려가야 하면 검토 목록
+ui-refiner evaluate index.html --original https://client.example/  # 여섯 항목(AI 인상, 시각 완성도, 브랜드, 차별성, 사용성, 기능)을 따로 판정, 합산 없음; 문제 항목이 있으면 exit 1
 ui-refiner similarity index.html other-client/index.html           # 결과물끼리, 출발한 테마 샘플, 같은 업종 실측 사이트와 얼마나 닮았는지 비교 시트로 확인
 ui-refiner memory show                                      # 이 프로젝트의 기억: 원본 브랜드, 승인·거절한 디자인, 최근 실행
 ui-refiner memory reject theme care-white --said "too cold" # 이 고객에게 사람이 거절한 디자인을 본인의 말과 함께 기록

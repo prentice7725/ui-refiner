@@ -30,6 +30,7 @@ ui-refiner stress index.html                                       # 長いラ�
 ui-refiner responsive index.html --compare https://client.example/  # 1920→320px を 10px ずつ狭め、横スクロール・重なり・切れが始まる幅を 1px 単位で特定、元のページになかった崩れなら exit 1
 ui-refiner tasks record https://client.example/                     # 訪問者の目的（診療時間・電話・予約・アクセス・客室など）が元のページのどこで果たせるかを記録
 ui-refiner tasks check index.html                                   # 元のページでできたことができなくなれば exit 1、クリック増・深いスクロールは確認リスト
+ui-refiner evaluate index.html --original https://client.example/  # 6項目（AI らしさ、見た目の完成度、ブランド、独自性、使いやすさ、機能）を別々に判定、合計なし。問題があれば exit 1
 ui-refiner similarity index.html other-client/index.html           # 成果物どうし、元のテーマのサンプル、同じ業種の実測サイトとどれだけ似ているかを比較シートで確認
 ui-refiner memory show                                        # このプロジェクトの記憶：元のブランド、承認・却下したデザイン、最近の実行
 ui-refiner memory reject theme care-white --said "too cold"   # この顧客で却下されたデザインを本人の言葉とともに記録

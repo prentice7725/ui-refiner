@@ -24,6 +24,7 @@ import {stressPage} from './stress.mjs';
 import {listThemes,themeStarter,THEMES_DIR,rootTokens,brandTokens} from './theme-starter.mjs';
 import {recommendThemes} from './theme-recommend.mjs';
 import {responsiveCheck} from './responsive.mjs';
+import {evaluatePage,AXIS_NAMES} from './evaluate.mjs';
 import {recordTasks,checkTasks,readProjectTasks,addProjectTask,removeProjectTask,tasksFor} from './tasks.mjs';
 import {MEMORY_DIR,findProject,readMemory,addDecision,retireDecision,recordBrand,addHistory,rejectedPrefs,approvedValue,AXES as MEMORY_AXES} from './memory.mjs';
 import {ALLOW_FILE,readProjectAllow,addAllow,removeAllow} from './allow.mjs';
@@ -66,6 +67,11 @@ const help=`UI Refiner 0.19.0 — de-AI web design review and UI quality gate
       collision in the header), text cut by its box; labels on two lines are listed for review, and the widths where
       the layout switches. Fails (exit 1) on a break; with --compare, only on a break the original did not have at
       those widths
+  ui-refiner evaluate <page> [--original <page|url>] [--trade <family|trade>] [--out ui-refiner-evaluate] [--json]
+      six axes judged apart, with no total: AI look (scan), visual craft (contrast, breaks from 1920 to 320px,
+      font sizes against measured sites, alignment and spacing against the original), brand (logo, first-screen
+      actions), distinctiveness (theme sample, measured sites), usability (the visitors' tasks) and function (links,
+      forms, fields, figures). Brand, usability and function need --original. Fails (exit 1) when an axis has a problem
   ui-refiner tasks record <original> [--trade <family|trade>] [--out ui-refiner-tasks.json]
   ui-refiner tasks check <page> [--from ui-refiner-tasks.json] [--json]
       what visitors come to do (see the opening hours, call from a phone, start a booking, find the address or the
@@ -141,7 +147,7 @@ function parse(args){const out={_:[]};for(let i=0;i<args.length;i++){
   if(a==='--no-photo'){out.noPhoto=true;continue;}
   if(a==='--no-optimise'){out.noOptimise=true;continue;}
   if(a==='--help'){out.help=true;continue;}
-  if(!['--preset','--dir','--config','--url','--from','--out','--locale','--base','--format','--report','--query','--limit','--lang','--source','--compare','--pick','--page','--log','--kind','--trade','--tone','--count','--orientation','--system','--reason','--file','--seed','--said','--brand','--face','--variant','--theme','--country','--goal','--answer','--via','--need'].includes(a))throw new Error(`Unknown flag ${a}`);
+  if(!['--preset','--dir','--config','--url','--from','--out','--locale','--base','--format','--report','--query','--limit','--lang','--source','--compare','--pick','--page','--log','--kind','--trade','--tone','--count','--orientation','--system','--reason','--file','--seed','--said','--brand','--face','--variant','--theme','--country','--goal','--answer','--via','--need','--original'].includes(a))throw new Error(`Unknown flag ${a}`);
   const value=args[++i];if(!value||value.startsWith('--'))throw new Error(`Missing value for ${a}`);
   const key=a.slice(2);if(out[key])throw new Error(`Duplicate flag ${a}`);out[key]=value;
 }return out;}
@@ -274,6 +280,15 @@ try{
       ...r.switches.map(x=>`[LAYOUT] ${x.width}px: ${x.below} below, ${x.from} from here up`),
       r.ok?`[OK] ${r.compare?'no break the original did not have':'no breaks'}`:`[FAIL] ${r.fresh} break(s)${r.compare?' the original did not have':''}`,
       `→ ${path.join(r.dir,'RESPONSIVE.md')}`].join('\n'));
+    process.exitCode=r.ok?0:1;
+  }
+  else if(command==='evaluate'&&args._.length===2){
+    const r=await evaluatePage(sub,{original:args.original,trade:args.trade,out:args.out||'ui-refiner-evaluate',log:s=>process.stderr.write(`… ${s}\n`)});
+    await addHistory(findProject(sub),'evaluate',{target:sub,original:args.original??null,ok:r.ok,axes:Object.fromEntries(r.axes.map(a=>[a.id,a.status]))});
+    if(args.json)console.log(JSON.stringify(r,null,2));
+    else console.log([...r.axes.map(a=>`[${a.status.toUpperCase()}] ${AXIS_NAMES[a.id]}: ${a.notes.join('; ')}`),
+      r.ok?'[OK] no axis has a problem':`[FAIL] ${r.axes.filter(a=>a.status==='problem').map(a=>AXIS_NAMES[a.id]).join(', ')}`,
+      `→ ${path.join(r.dir,'EVALUATION.md')}`].join('\n'));
     process.exitCode=r.ok?0:1;
   }
   else if(command==='tasks'&&(sub==='record'||sub==='check')&&args._.length===3){

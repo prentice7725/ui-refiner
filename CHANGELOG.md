@@ -2,6 +2,10 @@
 
 All notable changes to UI Refiner. Dates are in Asia/Tokyo. Versions follow `package.json`; the deep-gate report `version` field and comparison contexts carry the same number.
 
+## Unreleased
+
+- `ui-refiner evaluate <page> [--original <original>] [--trade <family|trade>]` runs scan, keep, responsive, tasks and similarity in one go and reports six axes side by side, each with its own status (good, review, problem, not measured) and no total: AI look, visual craft, brand, distinctiveness, usability and function. Visual craft adds alignment (the share of blocks on a shared edge) and spacing (how many gap values cover 90% of gaps) measured on the rendered page and compared with the original; spacing is reported only, alignment is a review only when it falls well below the original's. Closeness to the theme sample is a review, never a problem. Writes `EVALUATION.md` and `evaluation.json`; exit 1 when an axis has a problem. `/ui-refine` runs it last and reports the six axes.
+
 ## 0.19.0 — 2026-12-13
 
 `responsive` finds the exact widths between 1920 and 320px where a page breaks, and `tasks` checks that visitors can still do what they came for, both against the original.
