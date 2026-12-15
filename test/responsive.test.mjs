@@ -88,11 +88,12 @@ test('responsiveCheck: items scrolled out of a list box are not painted, so they
  // A news list of 30 items in a 200px box: past the box's edge the items lie where the next section is. With the box
  // scrolling they are hidden there; with it overflowing they paint over the section, which is a break. A strip of
  // thumbnail buttons that scrolls in a box of its own hides its later thumbnails the same way.
+ // The next section's text is one paragraph set solid, so spilled items land on its lines whatever the font.
  const page=ov=>`<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <style>body{margin:0;font:16px sans-serif}main{padding-top:130px}.list{height:200px;overflow:${ov}}.list article{padding:8px 0}section{padding:0 0 40px}</style>
 <main><section><div class="list">${Array.from({length:30},(_,i)=>`<article><p>お知らせ ${i+1}：年末年始の診療時間について</p></article>`).join('')}</div></section>
 <section><ul class="thumbs" style="position:absolute;left:0;top:0;width:80px;height:120px;overflow:auto;margin:0;padding:0;list-style:none">${Array.from({length:12},(_,i)=>`<li><button style="border:0;padding:0"><img alt="" width="80" height="60" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='60'/%3E"></button></li>`).join('')}</ul>
-<h2>当院の四つの特徴</h2><p>地域のかかりつけ医として、丁寧な説明を心がけています。</p></section></main></html>`;
+<h2>当院の四つの特徴</h2><p style="line-height:1">${'地域のかかりつけ医として、丁寧な説明を心がけています。'.repeat(24)}</p></section></main></html>`;
  await fs.writeFile(path.join(dir,'scroll.html'),page('auto'));
  await fs.writeFile(path.join(dir,'spill.html'),page('visible'));
  const sweep={from:900,to:860,step:20};
