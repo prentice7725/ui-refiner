@@ -53,6 +53,8 @@ test('memory: brand facts and history are written by the tool; rejections become
  for(let i=0;i<3;i++)await addHistory(root,'keep-check',{ok:i!==1});
  const m=await readMemory(root,{history:2});
  assert.equal(m.history.length,2);assert.equal(m.history.at(-1).command,'keep-check');
+ // Runs in the same millisecond each keep their own record, in order.
+ assert.deepEqual((await readMemory(root)).history.map(h=>h.ok),[true,false,true]);
  await addDecision(root,{verdict:'reject',axis:'hero',value:'full-bleed',said:'화면 가득 사진은 싫어요'});
  await addDecision(root,{verdict:'reject',axis:'theme',value:'care-white',said:'차가워요',themes:['care-white']});
  assert.deepEqual(rejectedPrefs(await readMemory(root)).map(p=>[p.axis,p.value,p.source]),[['hero','full-bleed','project']],'themes are not a deal axis');
