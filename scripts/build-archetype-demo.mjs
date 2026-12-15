@@ -6,12 +6,12 @@ import fs from 'node:fs/promises';
 const out=new URL('../docs/archetype-demo/kr-business/',import.meta.url);
 const IMG='../../../skills/ui-refiner-agent/reference/themes/business-dark/assets/generated/';
 const PHOTOS={
- hero:['hero-line.jpg',1920,1080,'정밀가공 공장의 긴 통로 양옆으로 CNC 가공기가 줄지어 서 있고, 작업자 한 명이 멀리 걸어가는 모습'],
- measure:['tech-measure.jpg',1650,1100,'항온 측정실에서 3차원 측정기 프로브가 정밀 부품을 측정하고, 뒤에서 엔지니어가 지켜보는 모습'],
- machining:['tile-machining.jpg',1200,1600,'CNC 가공기 주축이 절삭유를 뿌리며 알루미늄 부품을 깎는 모습'],
- automation:['tile-automation.jpg',1200,1600,'안전 펜스 너머로 로봇 팔이 지그 위의 금속 부품을 조립하는 자동화 셀'],
- semicon:['tile-semicon.jpg',1200,1600,'방진복을 입은 기술자가 검사등 아래에서 스테인리스 장비 부품을 살펴보는 모습'],
- mold:['tile-mold.jpg',1200,1600,'공장 바닥에 놓인 다이캐스팅 금형 상·하형 두 짝']
+ hero:['hero-line.webp',1920,1080,'정밀가공 공장의 긴 통로 양옆으로 CNC 가공기가 줄지어 서 있고, 작업자 한 명이 멀리 걸어가는 모습'],
+ measure:['tech-measure.webp',1650,1100,'항온 측정실에서 3차원 측정기 프로브가 정밀 부품을 측정하고, 뒤에서 엔지니어가 지켜보는 모습'],
+ machining:['tile-machining.webp',1200,1600,'CNC 가공기 주축이 절삭유를 뿌리며 알루미늄 부품을 깎는 모습'],
+ automation:['tile-automation.webp',1200,1600,'안전 펜스 너머로 로봇 팔이 지그 위의 금속 부품을 조립하는 자동화 셀'],
+ semicon:['tile-semicon.webp',1200,1600,'방진복을 입은 기술자가 검사등 아래에서 스테인리스 장비 부품을 살펴보는 모습'],
+ mold:['tile-mold.webp',1200,1600,'공장 바닥에 놓인 다이캐스팅 금형 상·하형 두 짝']
 };
 const photo=(key,{eager=false,position='50% 50%'}={})=>{const [file,w,h,alt]=PHOTOS[key];
  return `<img src="${IMG}${file}" width="${w}" height="${h}" alt="${alt}" style="object-position:${position}" ${eager?'fetchpriority="high"':'loading="lazy"'} data-generated>`;};
