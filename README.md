@@ -132,6 +132,8 @@ node bin/ui-refiner.mjs scan examples/ai-slop-landing.html --lang en
 
 Open `ui-refiner-scan/DESIGN_REVIEW.md` after the sample scan; desktop and mobile screenshots are saved alongside it. Replace the example path with a URL or local HTML file to scan your own page. Rescanning the same page into the same output folder adds a before-and-after comparison.
 
+`doctor` checks Node, Chromium, the data files the commands read and the vendored code, and lists everything to fix at once. From 1.0, the commands, flags, exit codes and JSON fields listed in [Compatibility](docs/COMPATIBILITY.md) stay the same in every 1.x release.
+
 ## Connect an agent
 
 From the `tools/ui-refiner` directory above, run the command for your host. CLI-only users can skip this step.

@@ -9,6 +9,10 @@ All notable changes to UI Refiner. Dates are in Asia/Tokyo. Versions follow `pac
 - `responsive` and `evaluate` no longer report text or thumbnails hidden past the edge of a box that scrolls (a news list or a thumbnail strip in a box of its own) as lying on the sections below it. What an element paints is cut to every box above it that hides or scrolls its overflow; a fixed element escapes them, an absolute one those below its positioned ancestor.
 - Project memory keeps every run in `.ui-refiner/history/`: two runs in the same millisecond each get their own file instead of the second overwriting the first.
 - `docs/REAL_USE_2026-12.md`: `/ui-refine` run end to end on eight Korean and Japanese small business sites not used in development, with Opus and Sonnet, judged with `evaluate` and by first screens. The bench saves real sites as local copies (`scripts/refine-bench/snapshot-site.mjs`) and has an owner-asks variant.
+- `ui-refiner doctor` (without a config) runs every check and lists all that fail at once: Node 22.18 or later, Chromium, the data files the commands read (each must parse) and the SHA-256 of the vendored code.
+- [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) states what every 1.x release keeps (commands, flags, exit codes, the JSON fields of `scan`, `evaluate`, `keep`, `tasks`, `responsive` and `similarity`, the files they write, theme ids) and what may change (scores and thresholds, report wording, measured data, theme contents). `test/compat.test.mjs` fails when any kept item changes.
+- CI has a `fresh-install` job: `scripts/fresh-install.sh` follows the README quick start from a clean clone in an empty app folder, runs `doctor`, `scan`, `evaluate`, `theme` and the agent installer for Claude Code and Codex.
+- The theme photographs are WebP (20.7 MB to 11.4 MB, same sizes) and the gallery desktop screenshots are 960px wide, so a clone of the repository (the plugin download) is 40 MB instead of 55 MB.
 
 ## 0.19.0 — 2026-12-13
 

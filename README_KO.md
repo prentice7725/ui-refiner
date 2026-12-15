@@ -132,6 +132,8 @@ node bin/ui-refiner.mjs scan examples/ai-slop-landing.html --lang ko
 
 예제 스캔이 끝나면 `ui-refiner-scan/DESIGN_REVIEW.md`를 여세요. 같은 폴더에 데스크톱·모바일 스크린샷도 저장됩니다. 예제 파일 대신 URL이나 로컬 HTML 경로를 넣으면 내 페이지를 검사합니다. 같은 페이지를 같은 출력 폴더에 다시 스캔하면 이전 결과와 비교해 줍니다.
 
+`doctor`는 Node, Chromium, 명령이 읽는 데이터 파일, 함께 들어 있는 외부 코드를 점검하고 고칠 것을 한 번에 모두 보여 줍니다. 1.0부터는 [호환성 약속](docs/COMPATIBILITY.md)에 적힌 명령, 플래그, 종료 코드, JSON 필드가 1.x 내내 바뀌지 않습니다.
+
 ## 에이전트에 연결하기
 
 위에서 연 `tools/ui-refiner` 폴더에서 사용하는 도구에 맞는 명령 하나를 실행하세요. CLI만 쓴다면 이 단계는 건너뛰어도 됩니다.
