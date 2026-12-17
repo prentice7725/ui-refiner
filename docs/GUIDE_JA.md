@@ -25,7 +25,7 @@ ui-refiner photos "dentist chair" --out assets/stand-in             # 実際の�
 ui-refiner directions verify refine-directions index.html             # 仕上がりが選んだ構成を保っているか確認
 ui-refiner system extract index.html                                  # 選んだデザインをサイトの他のページ用に保存
 ui-refiner system check about.html pricing.html                       # 他のページがそのデザインを保っているか確認
-ui-refiner keep check index.html                                   # 記録項目、ロゴ、ファーストビューの電話・予約・購入のどれかが失われたら exit 1
+ui-refiner keep check index.html                                   # 記録項目、ロゴ、ファーストビューの電話・予約・購入・ポップアップのお知らせのどれかが失われたら exit 1
 ui-refiner stress index.html                                       # 長いラベル・メール・電話番号・大きな数字を入れて 320/390/1440px で確認、崩れたら exit 1
 ui-refiner responsive index.html --compare https://client.example/  # 1920→320px を 10px ずつ狭め、横スクロール・重なり・切れが始まる幅を 1px 単位で特定、元のページになかった崩れなら exit 1
 ui-refiner tasks record https://client.example/                     # 訪問者の目的（診療時間・電話・予約・アクセス・客室など）が元のページのどこで果たせるかを記録

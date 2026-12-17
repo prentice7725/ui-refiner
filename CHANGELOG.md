@@ -2,6 +2,13 @@
 
 All notable changes to UI Refiner. Dates are in Asia/Tokyo. Versions follow `package.json`; the deep-gate report `version` field and comparison contexts carry the same number.
 
+## Unreleased
+
+### Changed
+- `keep record` also records the notices an owner put on the first screen at 1440 and 390px: a pop-up over the page (by its id, class or role: pop-up, modal, layer, notice, dialog; cookie and chat banners are left out) and a line that says it is a notice (공지, 휴진, 진료 일정, お知らせ, 休診, 臨時 and the like). `keep check` fails when such a pop-up is no longer on the first screen and lists a notice line that left it for review; both say whether it is further down the page. A notice is matched by its images or words, so a restyled one still counts. Inventories recorded before this release are compared without it. In the real-use check (`docs/REAL_USE_2026-12.md`) it found the one case seen there, the dental clinic's pop-up Opus moved 2,700px down, and nothing on the other seven sites or in Sonnet's runs.
+- The skill and `/ui-refine` keep such a notice on the first screen: it may be restyled, not moved down the page.
+- On a page scoring under 8 with no confirmed signal (most human-made pages), the skill and `/ui-refine` list the craft fixes they would make and ask whether to polish the page anyway, instead of stopping with the report. Nothing changes until the person says yes; a request that already says to change the page counts as the yes, and a run with no one to answer still stops with the report.
+
 ## 1.0.0 — 2026-12-15
 
 `evaluate` judges a refined page on six axes, `/ui-refine` runs it last, `docs/COMPATIBILITY.md` states what every 1.x release keeps, and `doctor` and a fresh-install CI job check that a new install works. `/ui-refine` was run end to end on eight unseen Korean and Japanese small business sites.

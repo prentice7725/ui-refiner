@@ -97,8 +97,8 @@ const help=`UI Refiner 1.0.0 — de-AI web design review and UI quality gate
   ui-refiner keep check <page> [--from ui-refiner-keep.json] [--json]
       records link targets, forms, fields, contact links and facts before a redesign, then fails (exit 1) when the
       redesigned page lost any of them; facts that appear only afterwards are listed to check they are real;
-      also records the client's own look at 1440 and 390px: a logo gone or stretched, or a call, booking, purchase
-      or enquiry gone from the first screen, fails; brand colours, typefaces, headings, photographs' shapes and the
+      also records the client's own look at 1440 and 390px: a logo gone or stretched, a call, booking, purchase
+      or enquiry gone from the first screen, or a pop-up notice moved off the first screen, fails; brand colours, typefaces, headings, photographs' shapes and the
       order of headings that changed are listed for review
   ui-refiner stress <page|url> [--out ui-refiner-stress] [--lang ko|ja|en] [--json]
       swaps realistic worst-case values (long labels and headings, long emails and URLs, big numbers) into the
@@ -183,10 +183,10 @@ try{
     const r=await checkKeep(args._[2],{from:args.from||'ui-refiner-keep.json'});
     await addHistory(findProject(args._[2]),'keep-check',{target:args._[2],ok:r.ok,lost:Object.fromEntries(['links','forms','fields','validation','facts'].map(k=>[k,r[k].length])),brandFail:r.brand?.fail??null,review:r.brand?.review.length??null});
     if(args.json)console.log(JSON.stringify(r,null,2));
-    else{const part=(k,label)=>r[k].length?`\n  ${label}: ${r[k].join(', ')}`:'';console.log((r.ok?`[KEPT] links, forms, fields and facts are all still there${r.brand?', and so are the logo and the first-screen actions':''}`:'[LOST] the redesign dropped:')+part('links','links')+part('forms','forms')+part('fields','fields')+part('validation','validation loosened')+part('facts','facts')
+    else{const part=(k,label)=>r[k].length?`\n  ${label}: ${r[k].join(', ')}`:'';console.log((r.ok?`[KEPT] links, forms, fields and facts are all still there${r.brand?', and so are the logo, the first-screen actions and notices':''}`:'[LOST] the redesign dropped:')+part('links','links')+part('forms','forms')+part('fields','fields')+part('validation','validation loosened')+part('facts','facts')
       +(r.brand?.fail.length?r.brand.fail.map(f=>`\n  ${f}`).join(''):'')+(r.added.length?`\n  new facts to confirm (not on the original page): ${r.added.join(', ')}`:'')
       +(r.brand?.review.length?`\n[REVIEW] the client's own look, changed by the redesign (decide with the person; not a failure):${r.brand.review.map(x=>`\n  ${x}`).join('')}`:'')
-      +(r.brand?'':'\n[NOTE] the inventory has no brand record (recorded by an earlier version); run keep record on the original again to check the logo and first-screen actions'));}
+      +(r.brand?'':'\n[NOTE] the inventory has no brand record (recorded by an earlier version); run keep record on the original again to check the logo, first-screen actions and notices'));}
     process.exitCode=r.ok?0:1;
   }
   else if(command==='stress'&&args._.length===2){
