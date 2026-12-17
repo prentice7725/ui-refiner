@@ -2,7 +2,9 @@
 
 All notable changes to UI Refiner. Dates are in Asia/Tokyo. Versions follow `package.json`; the deep-gate report `version` field and comparison contexts carry the same number.
 
-## Unreleased
+## 1.1.0 — 2026-12-17
+
+Two decisions from the real-use check: a notice the owner put on the first screen stays there, and a page that does not read as AI-made gets a question instead of a stop.
 
 ### Changed
 - `keep record` also records the notices an owner put on the first screen at 1440 and 390px: a pop-up over the page (by its id, class or role: pop-up, modal, layer, notice, dialog; cookie and chat banners are left out) and a line that says it is a notice (공지, 휴진, 진료 일정, お知らせ, 休診, 臨時 and the like). `keep check` fails when such a pop-up is no longer on the first screen and lists a notice line that left it for review; both say whether it is further down the page. A notice is matched by its images or words, so a restyled one still counts. Inventories recorded before this release are compared without it. In the real-use check (`docs/REAL_USE_2026-12.md`) it found the one case seen there, the dental clinic's pop-up Opus moved 2,700px down, and nothing on the other seven sites or in Sonnet's runs.
