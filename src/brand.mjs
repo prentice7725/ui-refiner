@@ -1,8 +1,9 @@
 // What makes a page the client's own, for `keep record` / `keep check`: the logo, the actions a visitor comes for
 // (call, book, buy, ask) on the first screen at desktop and phone width, the brand colours, the typefaces, the
 // headings (names of products and services), the photographs' shapes and the order of the headings.
-// A redesign changes most of these on purpose, so only two things fail: the logo gone or distorted, and an action
-// that was on the first screen no longer there. The rest is a review list for the person.
+// A redesign changes most of these on purpose, so only three things fail: the logo gone or distorted, an action
+// that was on the first screen no longer there, and a pop-up notice the owner put on the first screen (this month's
+// hours, a closure) moved off it. The rest is a review list for the person.
 
 /** Runs in the page. `full` adds colours, typefaces, headings, photographs and the page text (desktop only). */
 export function collectBrand({full=true}={}){
@@ -44,7 +45,35 @@ export function collectBrand({full=true}={}){
   const kind=/^tel:/i.test(href)?'call':KINDS.find(([,re])=>re.test(label)||re.test(href.replace(/^https?:\/\/[^/]+/,'')))?.[0];
   if(kind&&label)(actions[kind]||=[]).includes(label)||(actions[kind]||=[]).push(label);
  }
- const out={logo,actions};
+ // Notices the owner put on the first screen: a pop-up over the page (this month's hours, a closure), and a line
+ // that says it is a notice. Both are matched later by their images or words, so a restyled notice still counts.
+ const onFirst=r=>r.top<H&&r.bottom>0&&r.width>0;
+ const filesIn=el=>[...el.querySelectorAll('img')].filter(shown).map(i=>fileOf(i.currentSrc||i.src)).filter(Boolean);
+ const POP=/pop|modal|layer|notice|dialog|lightbox|팝업|공지/i,NOT_POP=/cookie|consent|gdpr|chat|talk|toast/i;
+ const NOTE=/공지|알림|휴진|휴무|휴원|진료\s*일정|お知らせ|休診|休業|休館|臨時|notice|announcement/i;
+ const all=[...document.body.querySelectorAll('*')].slice(0,6000),found=[];
+ for(const el of all){
+  if(found.some(n=>n.el.contains(el)))continue;
+  const s=getComputedStyle(el);if(!/fixed|absolute/.test(s.position)||!shown(el))continue;
+  const r=el.getBoundingClientRect();if(r.width<150||r.height<100||!onFirst(r))continue;
+  const name=[el.id,el.getAttribute('class')?.baseVal??el.getAttribute('class'),el.getAttribute('role'),el.tagName==='DIALOG'?'dialog':'',el.getAttribute('aria-modal')==='true'?'modal':''].filter(Boolean).join(' ');
+  if(!POP.test(name)||NOT_POP.test(name)||el.querySelectorAll('a[href]').length>4)continue;
+  const images=filesIn(el).slice(0,6),text=clean(el.innerText).slice(0,80);
+  if(images.length||text.length>=8)found.push({el,kind:'pop-up',images,text});
+ }
+ for(const el of all){
+  const own=[...el.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join(' ');
+  if(!NOTE.test(own)||el.closest('a,button,nav,select,label')||!shown(el)||found.some(n=>n.el.contains(el)))continue;
+  const r=el.getBoundingClientRect(),text=clean(el.innerText);if(!onFirst(r)||text.length<4||text.length>160)continue;
+  found.push({el,kind:'line',images:[],text});
+ }
+ // What the first screen shows, to find those notices on a redesign; and every image, to tell moved from gone.
+ const screen={images:[],text:''};
+ for(const i of document.images)if(shown(i)&&onFirst(i.getBoundingClientRect())){const f=fileOf(i.currentSrc||i.src);if(f&&!screen.images.includes(f))screen.images.push(f);}
+ for(const el of all){if(screen.text.length>8000)break;
+  const own=[...el.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('');
+  if(own.trim()&&shown(el)&&onFirst(el.getBoundingClientRect()))screen.text+=own.replace(/\s/g,'');}
+ const out={logo,actions,notices:found.map(({el,...n})=>n),screen,images:[...new Set([...document.images].filter(shown).map(i=>fileOf(i.currentSrc||i.src)).filter(Boolean))].slice(0,400)};
  if(!full)return out;
  // Brand colours: saturated colours weighted by the area they fill (backgrounds) or the text they colour.
  const rgb=v=>{const m=/rgba?\(([^)]+)\)/.exec(v||'');if(!m)return null;const p=m[1].split(/[ ,/]+/).filter(Boolean).map(Number);return p.length>3&&p[3]<.5?null:p.slice(0,3);};
@@ -102,6 +131,14 @@ export function compareBrand(before,after){
   // Actions on the first screen.
   for(const [kind,labels] of Object.entries(b.actions||{}))
    if(!a.actions?.[kind]?.length)fail.push(`first screen: no ${kind} action on the ${vp} first screen any more (was ${labels.map(quote).join(', ')})`);
+  // Notices the owner put on the first screen stay there (inventories recorded before this check have none).
+  if(a.screen)for(const n of b.notices||[]){
+   const words=squash(n.text).slice(0,40),has=(imgs,text)=>n.images.some(f=>imgs?.includes(f))||words.length>=4&&squash(text||'').includes(words);
+   if(has(a.screen.images,a.screen.text))continue;
+   const below=has(a.images,after.desktop?.text||a.screen.text);
+   const what=n.kind==='pop-up'?`the pop-up ${n.images.length?n.images.slice(0,2).map(short).join(', '):quote(short(n.text))}`:`the notice ${quote(short(n.text))}`;
+   (n.kind==='pop-up'?fail:review).push(`first screen: ${what} is no longer on the ${vp} first screen${below?' (it is further down the page)':''}; keep a notice the owner put on the first screen there`);
+  }
  }
  const b=before?.desktop,a=after?.desktop;
  if(b?.colours&&a?.colours){

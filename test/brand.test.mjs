@@ -40,6 +40,19 @@ test('brand: an action gone from the first screen fails per width; long file nam
  assert.ok(compareBrand(brand({logo:{...logo,file:long}}),brand({logo:null})).fail[0].includes(`was ${long.slice(0,37)}… (하늘치과)`));
 });
 
+test('brand: a pop-up notice off the first screen fails, a notice line is for review, a restyled one is kept', () => {
+ const notices=[{kind:'pop-up',images:['2026-12.jpg'],text:''},{kind:'line',images:[],text:'12월 25일 휴진 안내'}];
+ const before={desktop:full({notices,screen:{images:['logo.png','2026-12.jpg'],text:'12월25일휴진안내'},images:['logo.png','2026-12.jpg']}),mobile:view()};
+ const kept=compareBrand(before,{desktop:full({screen:{images:['2026-12.jpg'],text:'12월25일휴진안내입니다'},images:['2026-12.jpg']}),mobile:view()});
+ assert.deepEqual(kept,{fail:[],review:[]},'the same image and words on the first screen, in another wrapper, count as kept');
+ const moved=compareBrand(before,{desktop:full({screen:{images:[],text:'아프지않게'},images:['2026-12.jpg'],text:'아프지않게12월25일휴진안내'}),mobile:view()});
+ assert.deepEqual(moved.fail,['first screen: the pop-up 2026-12.jpg is no longer on the desktop first screen (it is further down the page); keep a notice the owner put on the first screen there']);
+ assert.deepEqual(moved.review.filter(x=>x.startsWith('first screen')),['first screen: the notice “12월 25일 휴진 안내” is no longer on the desktop first screen (it is further down the page); keep a notice the owner put on the first screen there']);
+ const gone=compareBrand(before,{desktop:full({screen:{images:[],text:''},images:[],text:''}),mobile:view()});
+ assert.ok(gone.fail[0].includes('no longer on the desktop first screen; keep'),gone.fail[0]);
+ assert.deepEqual(compareBrand(before,brand()).fail,[],'an inventory recorded before the notice check is compared without it');
+});
+
 test('brand: colours, typefaces, headings, order and photographs are listed for review', () => {
  const after=full({colours:[{colour:'#0e5aa8',share:.7}],faces:['Noto Sans KR'],headings:[{level:2,text:'오시는 길'},{level:2,text:'임플란트'}],text:'오시는길임플란트',
   photos:[{file:'room.jpg',ratio:2.4,natural:1.5}]});
@@ -90,5 +103,32 @@ test('keep: a stretched logo and a call button pushed off the phone\'s first scr
   assert.ok(r.brand.review.includes('order: “교정” now comes before “임플란트”'),r.brand.review.join('\n'));
   const saved=JSON.parse(await fs.readFile(path.join(tmp,'ui-refiner-keep-check.json'),'utf8'));
   assert.deepEqual(saved.brand,r.brand);
+ }finally{process.chdir(cwd);await fs.rm(tmp,{recursive:true,force:true});}
+});
+
+test('keep: a pop-up notice moved down the page fails; a cookie banner is not a notice (real browser)', async () => {
+ const tmp=await fs.mkdtemp(path.join(os.tmpdir(),'ui-refiner-notice-'));
+ const cwd=process.cwd();
+ try{
+  const png=new PNG({width:400,height:300});png.data.fill(200);
+  await fs.writeFile(path.join(tmp,'2026-12.png'),PNG.sync.write(png));
+  const pop='<div id="main_popup" style="position:absolute;top:120px;left:20px;width:340px;height:260px;z-index:10;background:#fff"><img src="2026-12.png" alt="" style="width:340px;height:255px"></div>';
+  const cookie='<div id="cookie-consent" style="position:fixed;bottom:0;left:0;right:0;height:120px;z-index:20;background:#eee">쿠키 사용에 동의해 주세요</div>';
+  const page=(top,bottom)=>`<!doctype html><html lang="ko"><head><meta charset="utf-8"><style>body{margin:0;font:16px sans-serif}section{height:900px}</style></head>
+<body><header><a href="./">하늘치과</a></header>${top}<main><h1>아프지 않게, 오래 쓰게</h1><section><h2>임플란트</h2></section><section><h2>교정</h2>${bottom}</section></main>${cookie}</body></html>`;
+  await fs.writeFile(path.join(tmp,'index.html'),page(pop+'<p class="note">12월 25일 휴진 안내</p>',''));
+  process.chdir(tmp);
+  await recordKeep('index.html',{out:'ui-refiner-keep.json'});
+  const saved=JSON.parse(await fs.readFile(path.join(tmp,'ui-refiner-keep.json'),'utf8'));
+  assert.deepEqual(saved.brand.desktop.notices.map(n=>n.kind),['pop-up','line'],JSON.stringify(saved.brand.desktop.notices));
+  assert.deepEqual(saved.brand.desktop.notices[0].images,['2026-12.png']);
+  await fs.writeFile(path.join(tmp,'index.html'),page('','<div class="card"><img src="2026-12.png" alt="" width="340" height="255"><p>12월 25일 휴진 안내</p></div>'));
+  const r=await checkKeep('index.html',{from:'ui-refiner-keep.json'});
+  assert.equal(r.ok,false);
+  for(const vp of ['desktop','mobile'])assert.ok(r.brand.fail.includes(`first screen: the pop-up 2026-12.png is no longer on the ${vp} first screen (it is further down the page); keep a notice the owner put on the first screen there`),r.brand.fail.join('\n'));
+  assert.ok(r.brand.review.some(x=>x.startsWith('first screen: the notice “12월 25일 휴진 안내”')),r.brand.review.join('\n'));
+  await fs.writeFile(path.join(tmp,'index.html'),page('<dialog open style="position:absolute;top:100px;margin:0;width:360px;height:280px"><img src="2026-12.png" alt="12월 진료일정" width="340" height="255"></dialog><p>12월 25일 휴진 안내</p>',''));
+  const again=await checkKeep('index.html',{from:'ui-refiner-keep.json'});
+  assert.ok(!again.brand.fail.length&&!again.brand.review.some(x=>x.startsWith('first screen')),[...again.brand.fail,...again.brand.review].join('\n'));
  }finally{process.chdir(cwd);await fs.rm(tmp,{recursive:true,force:true});}
 });

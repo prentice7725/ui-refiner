@@ -25,7 +25,7 @@ ui-refiner photos "dentist chair" --out assets/stand-in             # fetch cred
 ui-refiner directions verify refine-directions index.html             # verify the applied page kept the chosen structure
 ui-refiner system extract index.html                                  # save the chosen design for the site's other pages
 ui-refiner system check about.html pricing.html                       # check that other pages keep that design
-ui-refiner keep check index.html                                   # exit 1 if the refined page lost any recorded items, the logo, or a first-screen call/booking/purchase
+ui-refiner keep check index.html                                   # exit 1 if the refined page lost any recorded items, the logo, a first-screen call/booking/purchase, or a first-screen pop-up notice
 ui-refiner stress index.html                                       # test worst-case labels, emails, phone numbers, and figures at 320/390/1440px; exit 1 if anything breaks
 ui-refiner responsive index.html --compare https://client.example/  # 1920→320px in 10px steps: where it scrolls sideways, overlaps or cuts text, to the pixel; exit 1 on breaks the original did not have
 ui-refiner tasks record https://client.example/                     # what visitors come to do (hours, call, booking, address, rooms...), where the original answers it

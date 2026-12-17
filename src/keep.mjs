@@ -3,8 +3,8 @@
 // on the page. `keep record` takes the inventory
 // before the redesign, `keep check` compares the redesigned page and fails when something went
 // missing. Facts that appear only after the redesign are listed too, so invented numbers get a look.
-// It also records what makes the page the client's own (src/brand.mjs): a lost or distorted logo, or a call, booking,
-// purchase or enquiry gone from the first screen, fails; colours, typefaces, headings, photographs and order are listed
+// It also records what makes the page the client's own (src/brand.mjs): a lost or distorted logo, a call, booking,
+// purchase or enquiry gone from the first screen, or a pop-up notice moved off the first screen, fails; colours, typefaces, headings, photographs and order are listed
 // for review.
 import fs from 'node:fs/promises';
 import path from 'node:path';
