@@ -1,5 +1,5 @@
 #!/bin/bash
-# 사용법: arm.sh <plain|unslop|refine[-이름]> <page id>  — 원본을 복사해 한 가지 방식으로 고친다
+# 사용법: arm.sh <plain|unslop|themes|refine[-이름]> <page id>  — 원본을 복사해 한 가지 방식으로 고친다
 # refine으로 시작하는 이름은 모두 /ui-refine 방식이다. 아래 환경변수로 조건을 나눈다.
 #   REFINER_ROOT  스킬과 CLI를 읽을 체크아웃 (기본값: 이 저장소). roots.sh가 다른 커밋의 체크아웃을 만든다
 #   EXTRA_PROMPT  프롬프트 끝에 덧붙일 파일 (예: variants/isolated.md)
@@ -33,6 +33,11 @@ case "$arm" in
   claude -p "Unslop index.html in this folder. Follow the unslop skill in ./unslop-skill: read SKILL.md first, then the references it points to, and follow its process. No person is available to answer questions, so set the direction yourself and just do it. Edit index.html in place. No image generation tool is connected and none can be added. Do not make the story video. You may run node (Playwright is installed: require('playwright'), chromium.launch() needs no options) to render screenshots." \
     "${common[@]}" --setting-sources "" --allowed-tools Read Edit Write Glob Grep "Bash(node:*)" > "$log.json" 2> "$log.err"
   rm -rf ./unslop-skill;;
+ themes)
+  # 기준선 실험(2026-12): 스킬과 CLI 없이 실측 테마만 읽고 고친다. 프롬프트는 plain과 같은 목표에 테마 안내만 더한다
+  T="$ROOT/skills/ui-refiner-agent/reference/themes"
+  claude -p "Make this page look less AI-generated: like a real site of its trade that a local studio made for this client. Edit index.html in place. Start from one of the themes measured from real Korean and Japanese sites in $T: read $T/README.md, pick the theme that fits the page's trade, read that theme's theme.md, theme.css and sample.html, and restyle the page to it (put the CSS the page needs in index.html). Keep all of the page's own content, links and forms." \
+    "${common[@]}" --setting-sources "" --add-dir "$ROOT" --allowed-tools Read Edit Write Glob Grep > "$log.json" 2> "$log.err";;
  refine*)
   # 선택 기록은 조건·반복마다 따로 둔다. 같은 조건 안에서는 페이지를 순서대로 돌려야 앞 페이지의 선택이 다음 배정에 반영된다
   export UI_REFINER_HOME="$B/home/$name" BENCH_PAGE_DIR="$d"
