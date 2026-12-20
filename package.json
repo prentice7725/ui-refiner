@@ -1,6 +1,6 @@
 {
   "name": "ui-refiner",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "private": true,
   "description": "Web design for Korean and Japanese sites that does not look AI-made: measured themes, an AI-look scan and checks that a redesign kept what the original had",
   "type": "module",

@@ -2,9 +2,9 @@
 
 All notable changes to UI Refiner. Dates are in Asia/Tokyo. Versions follow `package.json`; comparison contexts carry the same number.
 
-## Unreleased
+## 2.0.0 — 2026-12-20
 
-UI Refiner is cut back to designing pages for Claude Code: the quality gate, Codex installation and the 1.x compatibility promise are gone.
+UI Refiner is cut back to designing pages for Claude Code: the quality gate, Codex installation and the 1.x compatibility promise are gone. It is a major release because commands are removed: scripts that call `init`, `check`, `doctor` or the other gate commands, or install with `--host`, stop working.
 
 ### Removed
 - The quality gate commands: `init`, `check`, `doctor`, `baseline create`, `visual candidate` and `visual approve`, `export html` and `export sarif`, `review packet` and `review validate`, `preserve record`, `guidance`, `rules`, `guide` and `upstream check`; with them the config files `ui-refiner.config.json` and `ui-policy.json`, the SARIF and HTML exports, exit code `3` (exit codes are now `0` pass or advisory, `1` findings, `2` error), `docs/gate/`, the skill's `reference/quality-gate.md`, the smoke suites other than `npm run smoke:scan`, and `scripts/sync-vendor.mjs`.
