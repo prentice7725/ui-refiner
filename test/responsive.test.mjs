@@ -43,6 +43,10 @@ test('compareSweeps: a break counts against the redesign only when the original 
  // A page-level sideways scroll with nothing to name matches any sideways scroll at those widths.
  const page={issues:[{type:'overflow',key:'page',texts:[],ranges:[[320,340]],broken:true}]};
  assert.equal(compareSweeps(page,{issues:[{type:'overflow',key:'q',texts:['表'],ranges:[[330,330]]}]}).ok,true);
+ // An element without words (an image slide) matches the same element of the original by its place, not another one.
+ const slide={type:'overflow',key:'div:12>div:1>ul:1>li:1',texts:[''],ranges:[[320,359]],broken:true};
+ assert.equal(compareSweeps({issues:[{...slide}]},{issues:[{...slide}]}).ok,true,'the original unchanged has no new break');
+ assert.equal(compareSweeps({issues:[{...slide}]},{issues:[{...slide,key:'div:3>ul:1>li:2'}]}).ok,false);
  // Without an original every break counts; label wraps never do.
  assert.equal(compareSweeps({issues:[after.issues[3]]},null).ok,true);
  assert.equal(compareSweeps({issues:[after.issues[1]]},null).ok,false);

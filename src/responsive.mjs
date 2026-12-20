@@ -216,7 +216,8 @@ export function compareSweeps(after,before){
  const kin=(a,b)=>a===b||['overlap','nav-collision'].includes(a)&&['overlap','nav-collision'].includes(b);
  const norm=t=>String(t||'').replace(/\s/g,'').slice(0,20);
  const sameText=(x,y)=>{const a=(x.texts||[]).map(norm).filter(t=>t.length>=2),b=(y.texts||[]).map(norm).filter(t=>t.length>=2);
-  if(!a.length||!b.length)return x.key==='page'||y.key==='page';return a.some(t=>b.some(u=>t.includes(u)||u.includes(t)));};
+  // Without words on both sides (an image slide, an empty list item), the same place in the page is the same element.
+  if(!a.length||!b.length)return x.key==='page'||y.key==='page'||!a.length&&!b.length&&!!x.key&&x.key===y.key;return a.some(t=>b.some(u=>t.includes(u)||u.includes(t)));};
  for(const i of after.issues)i.inOriginal=!!before&&before.issues.some(o=>kin(o.type,i.type)&&overlaps(i.ranges,o.ranges)&&sameText(i,o));
  const fresh=after.issues.filter(i=>i.broken&&!i.inOriginal);
  return {ok:!fresh.length,fresh};

@@ -2,7 +2,7 @@
 
 [English](README.md) | 한국어 | [日本語](README_JA.md)
 
-UI Refiner는 한국과 일본의 사이트 2,326곳을 실측해 만든 웹 디자인 테마 14개를 제공합니다. Codex나 Claude Code에서 업종에 맞는 테마로 페이지를 만들거나, CLI로 기존 페이지를 점검할 수 있습니다.
+UI Refiner는 한국과 일본의 사이트 2,326곳을 실측해 만든 웹 디자인 테마 14개를 제공합니다. Claude Code에서 업종에 맞는 테마로 페이지를 만들거나, CLI로 기존 페이지를 점검할 수 있습니다.
 
 ## 테마를 만든 과정
 
@@ -126,22 +126,20 @@ git clone https://github.com/prentice7725/ui-refiner tools/ui-refiner
 cd tools/ui-refiner
 npm ci
 npx playwright install chromium
-node bin/ui-refiner.mjs doctor
 node bin/ui-refiner.mjs scan examples/ai-slop-landing.html --lang ko
 ```
 
 예제 스캔이 끝나면 `ui-refiner-scan/DESIGN_REVIEW.md`를 여세요. 같은 폴더에 데스크톱·모바일 스크린샷도 저장됩니다. 예제 파일 대신 URL이나 로컬 HTML 경로를 넣으면 내 페이지를 검사합니다. 같은 페이지를 같은 출력 폴더에 다시 스캔하면 이전 결과와 비교해 줍니다.
 
-`doctor`는 Node, Chromium, 명령이 읽는 데이터 파일, 함께 들어 있는 외부 코드를 점검하고 고칠 것을 한 번에 모두 보여 줍니다. 1.0부터는 [호환성 약속](docs/COMPATIBILITY.md)에 적힌 명령, 플래그, 종료 코드, JSON 필드가 1.x 내내 바뀌지 않습니다.
-
 ## 에이전트에 연결하기
 
-위에서 연 `tools/ui-refiner` 폴더에서 사용하는 도구에 맞는 명령 하나를 실행하세요. CLI만 쓴다면 이 단계는 건너뛰어도 됩니다.
+UI Refiner는 Claude Code에서 씁니다. 위에서 연 `tools/ui-refiner` 폴더에서 아래 명령으로 앱 프로젝트에 설치하세요. CLI만 쓴다면 이 단계는 건너뛰어도 됩니다.
 
-| 도구 | 설치 명령 | 대상 앱에서 사용 |
-|---|---|---|
-| Codex | `node scripts/install-agent-skill.mjs ../.. --host codex` | 새 채팅에서 “landing.html 디자인을 점검해 줘” |
-| Claude Code | `node scripts/install-agent-skill.mjs ../.. --host claude` | `/ui-review landing.html`로 점검, `/ui-refine landing.html`로 수정 |
+```sh
+node scripts/install-agent-skill.mjs ../..
+```
+
+앱 프로젝트에서 `/ui-review landing.html`로 점검하고 `/ui-refine landing.html`로 수정합니다.
 
 설치기를 다시 실행하면 설치된 버전과 파일 차이를 확인할 수 있습니다. `--update`를 붙이면 갱신 가능한 파일을 적용하며, 사용자가 수정한 파일은 따로 표시합니다.
 
@@ -166,4 +164,4 @@ Claude Code 채팅에서 아래 두 명령을 실행한 뒤, 플러그인 폴더
 
 세 페이지를 대상으로 한 시험에서는 세 시안 방식이 페이지별 평균 순위에서 가장 높았지만, 완성된 세 페이지는 서로 비슷하다는 평가를 받았습니다. 모델 한 개로 평가한 결과입니다. [시험 결과](docs/refine-pilot-2026-11-15-local/results-five-arms.json)
 
-[전체 가이드 및 프로젝트 QA 설정](docs/GUIDE_KO.md) · [변경 기록](CHANGELOG.md) · [MIT](LICENSE) · [외부 코드·데이터 라이선스](licenses/THIRD_PARTY.md)
+[전체 가이드](docs/GUIDE_KO.md) · [변경 기록](CHANGELOG.md) · [MIT](LICENSE) · [외부 코드·데이터 라이선스](licenses/THIRD_PARTY.md)

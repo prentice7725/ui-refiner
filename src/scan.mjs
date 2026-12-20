@@ -7,7 +7,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {launchBrowser} from '../vendor/lintapple/src/browser.js';
 import {checkPage} from '../vendor/lintapple/src/index.js';
 import {collectAiTells,evaluateAiTells,scoreSignals,scoreBreakdown,aiVerdict,signalTitle} from './ai-tells.mjs';
-import {spawnBounded} from './execute.mjs';
+import {spawnBounded} from './spawn-bounded.mjs';
 import {collectJaTypography,evaluateJaTypography} from './ja-typography.mjs';
 import {compactSite,compareToReference,loadJaReference,renderReference} from './reference.mjs';
 import {jaReport} from './ja-copy.mjs';

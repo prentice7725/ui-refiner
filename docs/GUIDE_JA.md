@@ -131,7 +131,7 @@ ui-refiner scan localhost:5173 --out scan-after --compare scan-before
 
 ### 基本品質
 
-同梱の `lintapple` エンジンの共通ルールを描画済みページで計測します。文字のコントラスト、アクセシブルネーム、フォームラベル、ARIA 参照、コントロールの状態、タップ領域、横はみ出し、ビューポート境界、フォント読み込みを確認します。書体・サイズ・文言などプロジェクト固有のルールは詳細ゲートで扱います。
+同梱の `lintapple` エンジンの共通ルールを描画済みページで計測します。文字のコントラスト、アクセシブルネーム、フォームラベル、ARIA 参照、コントロールの状態、タップ領域、横はみ出し、ビューポート境界、フォント読み込みを確認します。
 
 ページに残った仮の値（`placeholder-text`）も一覧表示します。0 で埋めた電話番号や郵便番号（`031-000-0000`、`〒530-0000`）、住所の「○○町」「OO구」、「Lorem ipsum」、「[会社名]」、`@example.com` のアドレスが対象です。これは AI 感のサインではなく品質の項目です。Claude と Codex が 1 行の依頼で作った日本語・韓国語のページ 79 件のうち 35 件、人が作った日本・韓国のサイト 1,845 件のうち 2 件で見つかりましたが、モデルの書き癖ではなく、事実を渡さずに作ったことから生じるためです。
 
@@ -167,7 +167,7 @@ Vercel の Web Interface Guidelines から取り入れた 3 つのルールも�
 
 - **点検**：`scan` を実行し、まずスクリーンショットを見てから各サインの妥当性を判断します。結論、根本原因 2〜3 個、原因ごとのリデザイン方針（守るべきものを含む）、ユーザーが実際に困る品質問題を報告します。
 - **直す（refine）**：スキャンして守るべきものを書き出し、ファーストビューの案を 3 つ作って選んでもらいます（`ui-refiner directions <フォルダ>` でスクリーンショットを並べて表示）。実際のコンテンツから固有の要素を加えて、根本原因ごとに直します。まず構成を見ます（ピル型バッジ、2 色の見出し、ロゴ名の列、アイコンカード、数字 3 つ、お客様の声 3 つ、料金 3 段、FAQ、CTA 帯という定型の並び）。事実を作らず、別の定型スタイルに置き換えず、残るサインが意図したものになるまで再スキャンします（最大 3 回）。
-- **作る**：プロジェクトと同梱の `suta` ガイドを読み、マークアップの前にデザイン方針を決めて既定値の罠を避けます。その後、開発サーバーを `scan` して意図しないものを直します（最大 2 回）。日本語 UI では和文書体の指定、行間、見出しの改行位置を必ず確認します。
+- **作る**：プロジェクトとその記憶を読み、独自のデザインシステムがない日本・韓国のサイトはテーマから始め、マークアップの前にデザイン方針を決めて既定値の罠を避けます。その後、開発サーバーを `scan` して意図しないものを直します（最大 2 回）。日本語 UI では和文書体の指定、行間、見出しの改行位置を必ず確認します。
 
 インストールしておけば、CLI を自分で使う場面はほとんどありません。言葉で頼むか（「example.co.jp のデザインを点検して」「AI っぽくない LP を作って」「指摘を直してもう一度比較して」）、Claude Code ならスラッシュコマンドを使います。
 
@@ -182,30 +182,15 @@ Vercel の Web Interface Guidelines から取り入れた 3 つのルールも�
 | エージェント | 方法 |
 |---|---|
 | Claude Code（プラグイン） | `/plugin marketplace add prentice7725/ui-refiner` のあと `ui-refiner` をインストールし、プラグインフォルダ内で `npm ci && npx playwright install chromium` を 1 度実行 |
-| Claude Code / Codex（プロジェクト単位） | アプリの `tools/ui-refiner` にこのリポジトリを配置し、`node tools/ui-refiner/scripts/install-agent-skill.mjs .` を実行します（`--host claude`、`codex`、既定は `both`）。Claude Code には `.claude/skills/ui-refiner-agent`、`/ui-review`・`/ui-refine` コマンド、編集後・終了フックを登録し、Codex には `.agents/skills/ui-refiner-agent` を配置します |
-
-同梱のデザイン知識は `vendor/suta/skills/suta`（韓国語）にあります。AI スロップの禁止ライン、レイアウト・モーションの値、テスト済み UI パターン 57 種を収録しています。
+| Claude Code（プロジェクト単位） | アプリの `tools/ui-refiner` にこのリポジトリを配置し、`node tools/ui-refiner/scripts/install-agent-skill.mjs .` を実行します（更新を適用するときは `--update`）。`.claude/skills/ui-refiner-agent`、`/ui-review`・`/ui-refine` コマンド、リファインの終了フックをインストールします |
 
 ### Modern Web Guidance と併用する（任意）
 
 UI Refiner はページの見た目を決めます。[Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance) はページの作り方（ダイアログ、フォーム、画像、読み込み、アクセシビリティ）を扱う別のスキルです。併用するには「Modern Web Guidance を使って landing.html をリファインして」のように依頼するか、プロジェクトにインストールしておくと（`npx modern-web-guidance@latest install`）スキルが自動で参照します。既定ではオフです。3 ページで使った場合と使わない場合を比べたところ、アクセシビリティとベストプラクティスのスコアは同じでした。
 
-## 詳細 QA ゲート（任意）
-
-開発や CI で強制ゲートが必要なプロジェクトでは、`init` ＋ `check` でプロジェクトのポリシーに沿って `suta` の静的検査と `lintapple` の描画検査を実行します。ルート、操作状態、ベースライン、変更行スコープ、証拠画像、ARIA 比較、ビジュアルリグレッション、SARIF/HTML エクスポート、レビューパケットに対応します。
-
-```sh
-node tools/ui-refiner/bin/ui-refiner.mjs init --dir "$PWD" --locale ja-JP
-node tools/ui-refiner/bin/ui-refiner.mjs check --config ui-refiner.config.json
-```
-
-`--locale ja-JP` の初期ポリシーには、ヒラギノ・Noto Sans JP・メイリオ・游ゴシックなどの和文書体と日本語の禁止文言が入ります。終了コード：`0` 合格（人の確認が残る場合あり）、`1` 違反、`2` エラーまたは検査範囲の不足、`3` 部分範囲のみ合格。既定ポリシーは承認済みの書体だけを許可するため、強制する前に `ui-policy.json` をプロジェクトのタイポグラフィに合わせてください。
-
-詳しい説明：[docs/gate/README_JA.md](gate/README_JA.md) · [English](gate/README.md) · [한국어](gate/README_KO.md)。エージェントの手順：[reference/quality-gate.md](../skills/ui-refiner-agent/reference/quality-gate.md)。
-
 ## 制限
 
-- `scan` はビューポートごとに読み込み直後の状態を 1 つだけ見ます。操作後の状態、ログインが必要なページ、アプリ全体の一貫性は詳細ゲートか人の確認が必要です。
+- `scan` はビューポートごとに読み込み直後の状態を 1 つだけ見ます。操作後の状態、ログインが必要なページ、アプリ全体の一貫性は人の確認が必要です。
 - 指数はヒューリスティックであり、センスの判定ではありません。スコアが低くても良いデザインとは限らず、意図したブランドのグラデーションは問題ありません。最終的な見た目の承認は人が行います。
 - ビジョンモデルは呼び出しません。見た目の判断はスクリーンショットを読むエージェントが行います。
 - Canvas アプリ、Godot・Phaser の UI、ゲーム HUD は対象外です。
@@ -216,7 +201,6 @@ node tools/ui-refiner/bin/ui-refiner.mjs check --config ui-refiner.config.json
 ```sh
 npm test                 # ユニットテスト
 npm run smoke:scan       # 実ブラウザ：英語・日本語のスロップ見本とデモの比較
-npm run smoke:ui         # その他のスモーク：smoke:gate、smoke:routes、smoke:visual …
 ```
 
-CI ですべてのテストを実行します（[.github/workflows/ci.yml](../.github/workflows/ci.yml)）。同梱エンジンは固定バージョンとハッシュで検証しています（[vendor/UPSTREAM.json](../vendor/UPSTREAM.json)）。変更点は [CHANGELOG.md](../CHANGELOG.md)、背景調査は [docs/](./) にあります。
+CI で両方を実行します（[.github/workflows/ci.yml](../.github/workflows/ci.yml)）。CLI が使う `lintapple`・`suta` の一部だけを同梱し、上流のコミットに固定しています（[vendor/UPSTREAM.json](../vendor/UPSTREAM.json)）。変更点は [CHANGELOG.md](../CHANGELOG.md)、背景調査は [docs/](./) にあります。

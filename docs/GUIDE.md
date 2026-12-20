@@ -106,7 +106,7 @@ Decorative illustrations, `aria-hidden` art, SVG internals, and pinned navigatio
 
 ### Baseline quality
 
-Universal checks from the bundled `lintapple` engine run on the rendered page: text contrast, accessible names, form labels, ARIA references, control states, target sizes, horizontal overflow, viewport bounds, and font loading. Project-specific rules such as font, size, and copy policies belong in the deep gate.
+Universal checks from the bundled `lintapple` engine run on the rendered page: text contrast, accessible names, form labels, ARIA references, control states, target sizes, horizontal overflow, viewport bounds, and font loading.
 
 The scan also flags placeholder text left on the page (`placeholder-text`): an all-zero phone number or postcode (`031-000-0000`, `〒530-0000`), `"○○町"` or `"OO구"` in an address, `"Lorem ipsum"`, `"[Company Name]"`, or an `@example.com` address. This is reported as a quality item rather than an AI-look signal: it appeared on 35 of 79 Korean and Japanese pages built by Claude and Codex from one-line prompts and on 2 of 1,845 human-made Korean and Japanese sites, but it stems from prompting without facts rather than from how a model writes.
 
@@ -162,7 +162,7 @@ The skill in [skills/ui-refiner-agent/SKILL.md](../skills/ui-refiner-agent/SKILL
 
 - **Review**: run `scan`, inspect the screenshots first, confirm or reject each signal, then report a verdict, 2–3 root causes, a redesign direction per cause (noting what must be preserved), and the quality issues users would hit.
 - **Refine**: scan, record what must be preserved, mock three first-screen directions so you can pick one (`ui-refiner directions <folder>` displays their screenshots side by side), add a signature element drawn from real content, fix by root cause (starting with structure rather than the stock section sequence of pill, two-tone hero, logo row, icon cards, stats, testimonials, three tiers, FAQ, and CTA band), never invent facts or swap in another stock look, and rescan until remaining signals are deliberate (at most three rounds).
-- **Build**: read the project and the bundled `suta` guidance, decide the design direction before writing markup, avoid the listed defaults, then `scan` the dev server and fix anything unintended (at most two rounds).
+- **Build**: read the project and its memory, start a Korean or Japanese site with no design system of its own from a theme, decide the design direction before writing markup, avoid the listed defaults, then `scan` the dev server and fix anything unintended (at most two rounds).
 
 Once installed, you rarely need to invoke the CLI yourself. Ask in plain language (`"review the design of example.co.jp"`, `"build this landing page without the AI look"`, `"fix those and compare again"`), or use the slash commands in Claude Code:
 
@@ -177,30 +177,15 @@ Install the agent integration in one of these ways:
 | Agent | How |
 |---|---|
 | Claude Code (plugin) | Run `/plugin marketplace add prentice7725/ui-refiner` and install `ui-refiner`; then run `npm ci && npx playwright install chromium` once inside the plugin folder |
-| Claude Code / Codex (per project) | Place this repository at `tools/ui-refiner` in your app and run `node tools/ui-refiner/scripts/install-agent-skill.mjs .` (supports `--host claude`, `codex`, or default `both`). It installs `.claude/skills/ui-refiner-agent` (with `/ui-review`, `/ui-refine`, and post-edit/finish hooks) for Claude Code and `.agents/skills/ui-refiner-agent` for Codex |
-
-The bundled design knowledge lives in `vendor/suta/skills/suta` (in Korean): AI-slop red lines, layout and motion values, and 57 tested UI patterns.
+| Claude Code (per project) | Place this repository at `tools/ui-refiner` in your app and run `node tools/ui-refiner/scripts/install-agent-skill.mjs .` (add `--update` to apply updates). It installs `.claude/skills/ui-refiner-agent`, the `/ui-review` and `/ui-refine` commands, and the refine finish hook |
 
 ### With Modern Web Guidance (optional)
 
 UI Refiner decides how a page looks. [Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance) is a separate skill focused on how a page is built: dialogs, forms, images, loading, and accessibility. To combine both, mention it in your prompt (`"refine landing.html with Modern Web Guidance"`), or install it in your project (`npx modern-web-guidance@latest install`) so the skill picks it up automatically. It is off by default: across three pages refined with and without it, accessibility and best-practices scores were identical.
 
-## Deep QA gate (optional)
-
-For projects that need an enforced gate during development or CI, `init` + `check` runs the `suta` static audit and `lintapple` rendered checks against a project policy. It supports named routes, interaction states, baselines, changed-line scoping, evidence images, ARIA diffs, visual regression, SARIF/HTML exports, and review packets.
-
-```sh
-node tools/ui-refiner/bin/ui-refiner.mjs init --dir "$PWD" --locale ja-JP
-node tools/ui-refiner/bin/ui-refiner.mjs check --config ui-refiner.config.json
-```
-
-Exit codes: `0` pass (manual visual review may remain), `1` findings, `2` error or missing coverage, `3` scoped pass only. Because the default policy permits only system UI fonts, edit `ui-policy.json` to match your approved typography before enforcing it.
-
-Full manual: [docs/gate/README.md](gate/README.md) · [한국어](gate/README_KO.md) · [日本語](gate/README_JA.md). Agent protocol: [reference/quality-gate.md](../skills/ui-refiner-agent/reference/quality-gate.md).
-
 ## Limits
 
-- `scan` inspects one loaded state per viewport. Interaction states, signed-in pages, and app-wide consistency require the deep gate or manual checks.
+- `scan` inspects one loaded state per viewport. Interaction states, signed-in pages, and app-wide consistency require manual checks.
 - The index is a heuristic, not a taste verdict. A low score does not prove good design, and a deliberate brand gradient is fine. Final visual acceptance belongs to a human.
 - No vision model is called automatically; the agent reading the screenshots performs the visual judgment.
 - Canvas apps, Godot/Phaser UIs, and game HUDs are out of scope.
@@ -211,7 +196,6 @@ Full manual: [docs/gate/README.md](gate/README.md) · [한국어](gate/README_KO
 ```sh
 npm test                 # unit tests
 npm run smoke:scan       # real browser: EN/JA slop fixtures vs. clean demo
-npm run smoke:ui         # other smoke suites: smoke:gate, smoke:routes, smoke:visual, …
 ```
 
-CI runs all suites ([.github/workflows/ci.yml](../.github/workflows/ci.yml)). Vendored engines are pinned and hash-verified ([vendor/UPSTREAM.json](../vendor/UPSTREAM.json)). Changes are tracked in [CHANGELOG.md](../CHANGELOG.md), and background research lives in [docs/](./).
+CI runs both ([.github/workflows/ci.yml](../.github/workflows/ci.yml)). The vendored subsets of `lintapple` and `suta` that the CLI uses are pinned to upstream commits ([vendor/UPSTREAM.json](../vendor/UPSTREAM.json)). Changes are tracked in [CHANGELOG.md](../CHANGELOG.md), and background research lives in [docs/](./).

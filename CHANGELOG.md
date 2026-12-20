@@ -1,6 +1,28 @@
 # Changelog
 
-All notable changes to UI Refiner. Dates are in Asia/Tokyo. Versions follow `package.json`; the deep-gate report `version` field and comparison contexts carry the same number.
+All notable changes to UI Refiner. Dates are in Asia/Tokyo. Versions follow `package.json`; comparison contexts carry the same number.
+
+## Unreleased
+
+UI Refiner is cut back to designing pages for Claude Code: the quality gate, Codex installation and the 1.x compatibility promise are gone.
+
+### Removed
+- The quality gate commands: `init`, `check`, `doctor`, `baseline create`, `visual candidate` and `visual approve`, `export html` and `export sarif`, `review packet` and `review validate`, `preserve record`, `guidance`, `rules`, `guide` and `upstream check`; with them the config files `ui-refiner.config.json` and `ui-policy.json`, the SARIF and HTML exports, exit code `3` (exit codes are now `0` pass or advisory, `1` findings, `2` error), `docs/gate/`, the skill's `reference/quality-gate.md`, the smoke suites other than `npm run smoke:scan`, and `scripts/sync-vendor.mjs`.
+- The suta post-edit hook (`scripts/post-edit-hook.mjs`).
+- Codex installation: `scripts/install-agent-skill.mjs` installs for Claude Code only (`node scripts/install-agent-skill.mjs <project> [--update]`, no `--host`): `.claude/skills/ui-refiner-agent`, the `/ui-review` and `/ui-refine` commands and the refine finish hook. Nothing is installed under `.agents/skills`.
+- The 1.x compatibility promise and `docs/COMPATIBILITY.md`. There are no outside users yet, so commands, flags and JSON fields may change in any release.
+- Vendored files no command uses: the suta design documents (red lines, 57 UI patterns) and the lintapple CLI. `vendor/` keeps only the lintapple browser runtime and the suta static audit; `vendor/UPSTREAM.json` lists what is kept. The dependency `pixelmatch` and the dev dependencies `ajv`, `ajv-draft-04` and `ajv-formats` are gone, with their license files and the SARIF schema under `test/schemas/`.
+
+### Changed
+- `SKILL.md` is a quarter shorter (6,559 → about 4,900 words): benchmark history is gone from the steps, the three-directions procedure moved to `reference/directions.md` and Modern Web Guidance to `reference/modern-web-guidance.md`. Every step of the refine loop stays: in the December baseline run ([docs/BASELINE_2026-12.md](docs/BASELINE_2026-12.md)) `/ui-refine` beat both plain Claude and the themes alone, and the checks were what set it apart.
+
+### Added
+- `scripts/refine-bench`: a themes-only arm, and `baseline-judge.mjs`, which judges blind the original against no skill, themes only and `/ui-refine`.
+
+### Fixed
+- `responsive --compare` and `evaluate` reported a new layout break on an unchanged page when the broken element had no words (an image slide). A wordless break now matches the same element of the original by its place.
+- The subprocess test's 1-second limit failed on a loaded machine.
+- `keep record` took a hero photograph for the logo when the photo was an inline `data:` image whose base64 text contained "logo" by chance, so `keep check` failed every redesign that replaced the photo. A `data:` URL no longer counts as an image's name, and a picture taller than 160px near the top is not the logo unless its own name says so.
 
 ## 1.1.0 — 2026-12-17
 
@@ -18,7 +40,7 @@ Two decisions from the real-use check: a notice the owner put on the first scree
 ### Added
 - `ui-refiner evaluate <page> [--original <original>] [--trade <family|trade>]` runs scan, keep, responsive, tasks and similarity in one go and reports six axes side by side, each with its own status (good, review, problem, not measured) and no total: AI look, visual craft, brand, distinctiveness, usability and function. Visual craft adds alignment (the share of blocks on a shared edge) and spacing (how many gap values cover 90% of gaps) measured on the rendered page and compared with the original; spacing is reported only, alignment is a review only when it falls well below the original's. Closeness to the theme sample is a review, never a problem. Writes `EVALUATION.md` and `evaluation.json`; exit 1 when an axis has a problem. `/ui-refine` runs it last and reports the six axes.
 - `ui-refiner doctor` (without a config) runs every check and lists all that fail at once: Node 22.18 or later, Chromium, the data files the commands read (each must parse) and the SHA-256 of the vendored code.
-- [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) states what every 1.x release keeps (commands, flags, exit codes, the JSON fields of `scan`, `evaluate`, `keep`, `tasks`, `responsive` and `similarity`, the files they write, theme ids) and what may change (scores and thresholds, report wording, measured data, theme contents). `test/compat.test.mjs` fails when any kept item changes.
+- `docs/COMPATIBILITY.md` states what every 1.x release keeps (commands, flags, exit codes, the JSON fields of `scan`, `evaluate`, `keep`, `tasks`, `responsive` and `similarity`, the files they write, theme ids) and what may change (scores and thresholds, report wording, measured data, theme contents). `test/compat.test.mjs` fails when any kept item changes.
 - CI has a `fresh-install` job: `scripts/fresh-install.sh` follows the README quick start from a clean clone in an empty app folder, runs `doctor`, `scan`, `evaluate`, `theme` and the agent installer for Claude Code and Codex.
 - `docs/REAL_USE_2026-12.md`: `/ui-refine` run end to end on eight Korean and Japanese small business sites not used in development, with Opus and Sonnet, judged with `evaluate` and by first screens. The bench saves real sites as local copies (`scripts/refine-bench/snapshot-site.mjs`) and has an owner-asks variant.
 
