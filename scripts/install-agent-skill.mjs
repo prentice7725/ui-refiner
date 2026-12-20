@@ -47,7 +47,7 @@ async function installSkill(root,folder,version,portable,update){
   if(!dry){await write(path.join(dest,name),bytes);recorded[name]=next;}
  };
  for await(const name of files(source))await put(name,await fs.readFile(path.join(source,name)));
- for(const hook of ['post-edit-hook.mjs','refine-gate-hook.mjs']){
+ for(const hook of ['refine-gate-hook.mjs']){
   const relative=path.relative(path.join(dest,'scripts'),path.join(repo,'scripts',hook)).replaceAll(path.sep,'/');
   const fallback=portable?JSON.stringify(relative):JSON.stringify('../../../../tools/ui-refiner/scripts/'+hook);
   await put('scripts/'+hook,`#!/usr/bin/env node
@@ -57,8 +57,6 @@ const target=process.env.UI_REFINER_HOME?pathToFileURL(path.resolve(process.env.
 await import(target.href);
 `);
  }
- const registration={event:'PostToolUse',tools:['Write','Edit','MultiEdit','apply_patch'],command:['node',folder+'/scripts/post-edit-hook.mjs'],cwd:'project root',timeoutSeconds:15,source:'bundled suta',...(portable?{}:{note:'External checkout: UI_REFINER_HOME is configured only in settings.local.json; other hosts must supply it locally.'})};
- await put('hook-registration.json',JSON.stringify(registration,null,2)+'\n');
  if(!dry)await write(path.join(dest,metadata),JSON.stringify({version,files:recorded},null,2)+'\n');
  else console.log('  Compared files. Use --update to apply available updates.');
  return !dry;
@@ -69,38 +67,27 @@ async function configureClaude(root,folder,portable){
  const settings=JSON.parse(await read(settingsPath)||'{}');
  if(!portable){settings.env??={};settings.env.UI_REFINER_HOME=repo;}
  settings.hooks??={};
- settings.hooks.PostToolUse??=[];
  settings.hooks.Stop??=[];
- for(const [event,script] of [['PostToolUse','post-edit-hook.mjs'],['Stop','refine-gate-hook.mjs']]){
-  const command='node "${CLAUDE_PROJECT_DIR}/'+folder+'/scripts/'+script+'"';
-  const installed=['.agents','.claude'].map(host=>'node "${CLAUDE_PROJECT_DIR}/'+host+'/skills/ui-refiner-agent/scripts/'+script+'"');
-  if(!settings.hooks[event].some(group=>group.hooks?.some(h=>installed.includes(h.command)))){
-   const group={hooks:[{type:'command',command,timeout:15}]};
-   if(event==='PostToolUse')group.matcher='Write|Edit|MultiEdit|apply_patch';
-   settings.hooks[event].push(group);
-  }
- }
+ const command='node "${CLAUDE_PROJECT_DIR}/'+folder+'/scripts/refine-gate-hook.mjs"';
+ if(!settings.hooks.Stop.some(group=>group.hooks?.some(h=>h.command===command)))settings.hooks.Stop.push({hooks:[{type:'command',command,timeout:15}]});
  await write(settingsPath,JSON.stringify(settings,null,2)+'\n');
  for(const name of ['ui-review.md','ui-refine.md']){
   const target=path.join(root,'.claude/commands',name);
   if(!await read(target))await write(target,await fs.readFile(path.join(repo,'commands',name)));
  }
- console.log('Claude Code: /ui-review, /ui-refine, post-edit and finish hooks registered.');
+ console.log('Claude Code: /ui-review, /ui-refine and the refine finish hook registered.');
 }
 
 try{
- const {values,positionals}=parseArgs({allowPositionals:true,options:{host:{type:'string',default:'both'},update:{type:'boolean'},help:{type:'boolean'}}});
- if(values.help)console.log('node scripts/install-agent-skill.mjs [project] [--host codex|claude|both] [--update]');
+ const {values,positionals}=parseArgs({allowPositionals:true,options:{update:{type:'boolean'},help:{type:'boolean'}}});
+ if(values.help)console.log('node scripts/install-agent-skill.mjs [project] [--update]   (Claude Code: .claude/skills, commands and the finish hook)');
  else{
-  if(positionals.length>1||!['codex','claude','both'].includes(values.host))throw Error('Choose --host codex, claude or both and one project directory.');
+  if(positionals.length>1)throw Error('Give one project directory.');
   const root=path.resolve(positionals[0]||'.');
   const portable=repo===root||repo.startsWith(root+path.sep);
   const pkg=JSON.parse(await read(path.join(repo,'package.json'))||'{}');
   const version=pkg.version||'development';
-  const codex='.agents/skills/ui-refiner-agent',claude='.claude/skills/ui-refiner-agent';
-  if(values.host!=='claude')await installSkill(root,codex,version,portable,values.update);
-  if(values.host!=='codex'&&await installSkill(root,claude,version,portable,values.update)){
-   await configureClaude(root,values.host==='both'?codex:claude,portable);
-  }
+  const claude='.claude/skills/ui-refiner-agent';
+  if(await installSkill(root,claude,version,portable,values.update))await configureClaude(root,claude,portable);
  }
 }catch(e){console.error('Could not install skill: '+e.message);process.exitCode=2;}

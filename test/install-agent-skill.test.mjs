@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 
-test('single-host installation previews and applies updates while preserving local edits',async t=>{
+test('installation into a project previews and applies updates while preserving local edits',async t=>{
  const app=await fs.mkdtemp(path.join(os.tmpdir(),'ui-refiner-installer-'));
  t.after(()=>fs.rm(app,{recursive:true,force:true}));
  const repo=path.join(app,'tools/ui-refiner');
@@ -17,22 +17,22 @@ test('single-host installation previews and applies updates while preserving loc
  await fs.writeFile(path.join(repo,'package.json'),'{"version":"1.0.0"}');
  await fs.writeFile(path.join(source,'SKILL.md'),'original');
  await fs.writeFile(path.join(source,'theme.css'),'original css');
- const install=(host,...args)=>execFileSync(process.execPath,[path.join(repo,'scripts/install-agent-skill.mjs'),app,'--host',host,...args],{encoding:'utf8'});
- install('codex');
- await assert.rejects(fs.access(path.join(app,'.claude')),{code:'ENOENT'});
- const dest=path.join(app,'.agents/skills/ui-refiner-agent');
+ const install=(...args)=>execFileSync(process.execPath,[path.join(repo,'scripts/install-agent-skill.mjs'),app,...args],{encoding:'utf8'});
+ install();
+ await assert.rejects(fs.access(path.join(app,'.agents')),{code:'ENOENT'});
+ const dest=path.join(app,'.claude/skills/ui-refiner-agent');
  await fs.writeFile(path.join(dest,'theme.css'),'user css');
  await fs.writeFile(path.join(source,'SKILL.md'),'updated');
  await fs.writeFile(path.join(source,'theme.css'),'updated css');
  await fs.writeFile(path.join(repo,'package.json'),'{"version":"2.0.0"}');
- assert.match(install('codex'),/1\.0\.0 → 2\.0\.0[\s\S]*update SKILL.md/);
+ assert.match(install(),/1\.0\.0 → 2\.0\.0[\s\S]*update SKILL.md/);
  assert.equal(await fs.readFile(path.join(dest,'SKILL.md'),'utf8'),'original');
- assert.match(install('codex','--update'),/review locally changed or untracked file: theme.css/);
+ assert.match(install('--update'),/review locally changed or untracked file: theme.css/);
  assert.equal(await fs.readFile(path.join(dest,'SKILL.md'),'utf8'),'updated');
  assert.equal(await fs.readFile(path.join(dest,'theme.css'),'utf8'),'user css');
- const claude=path.join(app,'other');
- execFileSync(process.execPath,[path.join(repo,'scripts/install-agent-skill.mjs'),claude,'--host','claude']);
- await assert.rejects(fs.access(path.join(claude,'.agents')),{code:'ENOENT'});
- const settings=JSON.parse(await fs.readFile(path.join(claude,'.claude/settings.local.json'),'utf8'));
+ const settings=JSON.parse(await fs.readFile(path.join(app,'.claude/settings.json'),'utf8'));
  assert.match(settings.hooks.Stop[0].hooks[0].command,/\.claude\/skills/);
+ assert.equal(settings.hooks.PostToolUse,undefined);
+ install('--update');
+ assert.equal(JSON.parse(await fs.readFile(path.join(app,'.claude/settings.json'),'utf8')).hooks.Stop.length,1,'a second install does not register the hook twice');
 });
