@@ -2,7 +2,7 @@
 
 English | [한국어](README_KO.md) | [日本語](README_JA.md)
 
-UI Refiner includes 14 web design themes built from measurements of 2,326 Korean and Japanese sites. Use them to build pages with Codex or Claude Code, or review an existing page from the CLI.
+UI Refiner includes 14 web design themes built from measurements of 2,326 Korean and Japanese sites. Use them to build pages with Claude Code, or review an existing page from the CLI.
 
 ## How the themes are built
 
@@ -126,22 +126,20 @@ git clone https://github.com/prentice7725/ui-refiner tools/ui-refiner
 cd tools/ui-refiner
 npm ci
 npx playwright install chromium
-node bin/ui-refiner.mjs doctor
 node bin/ui-refiner.mjs scan examples/ai-slop-landing.html --lang en
 ```
 
 Open `ui-refiner-scan/DESIGN_REVIEW.md` after the sample scan; desktop and mobile screenshots are saved alongside it. Replace the example path with a URL or local HTML file to scan your own page. Rescanning the same page into the same output folder adds a before-and-after comparison.
 
-`doctor` checks Node, Chromium, the data files the commands read and the vendored code, and lists everything to fix at once. From 1.0, the commands, flags, exit codes and JSON fields listed in [Compatibility](docs/COMPATIBILITY.md) stay the same in every 1.x release.
-
 ## Connect an agent
 
-From the `tools/ui-refiner` directory above, run the command for your host. CLI-only users can skip this step.
+UI Refiner works with Claude Code. From the `tools/ui-refiner` directory above, install it into your app project. CLI-only users can skip this step.
 
-| Host | Install | Use in your app project |
-|---|---|---|
-| Codex | `node scripts/install-agent-skill.mjs ../.. --host codex` | Open a new chat and ask, “Review the design of landing.html” |
-| Claude Code | `node scripts/install-agent-skill.mjs ../.. --host claude` | Review with `/ui-review landing.html` or refine with `/ui-refine landing.html` |
+```sh
+node scripts/install-agent-skill.mjs ../..
+```
+
+In your app project, review with `/ui-review landing.html` or refine with `/ui-refine landing.html`.
 
 Run the installer again to check the installed version and file differences. Pass `--update` to apply available updates; locally modified files are flagged for review.
 
@@ -166,4 +164,4 @@ Run these commands in Claude Code, then run `npm ci` and `npx playwright install
 
 In a three-page pilot, the three-direction workflow achieved the best mean rank for individual pages, though the resulting pages were judged similar as a set. A single model judged the designs. [Pilot results](docs/refine-pilot-2026-11-15-local/results-five-arms.json)
 
-[Full guide and project QA setup](docs/GUIDE.md) · [Changelog](CHANGELOG.md) · [MIT](LICENSE) · [Third-party notices](licenses/THIRD_PARTY.md)
+[Full guide](docs/GUIDE.md) · [Changelog](CHANGELOG.md) · [MIT](LICENSE) · [Third-party notices](licenses/THIRD_PARTY.md)

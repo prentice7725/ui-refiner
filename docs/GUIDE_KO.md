@@ -106,7 +106,7 @@ ui-refiner scan localhost:5173 --out scan-after --compare scan-before
 
 ### 기본 품질
 
-내장 `lintapple` 엔진의 보편 규칙을 렌더링된 페이지에서 측정합니다. 글자 대비, 접근 가능한 이름, 폼 라벨, ARIA 참조, 컨트롤 상태, 터치 영역, 가로 넘침, 뷰포트 경계, 폰트 로딩을 봅니다. 서체·크기·문구처럼 프로젝트마다 다른 규칙은 심화 게이트에서 다룹니다.
+내장 `lintapple` 엔진의 보편 규칙을 렌더링된 페이지에서 측정합니다. 글자 대비, 접근 가능한 이름, 폼 라벨, ARIA 참조, 컨트롤 상태, 터치 영역, 가로 넘침, 뷰포트 경계, 폰트 로딩을 봅니다.
 
 페이지에 남은 자리표시자(`placeholder-text`)도 함께 보여 줍니다. 0으로 채운 전화번호나 우편번호(`031-000-0000`, `〒530-0000`), 주소 속 `"○○町"`이나 `"OO구"`, `"Lorem ipsum"`, `"[회사명]"`, `@example.com` 주소가 여기에 해당합니다. 이는 AI 티 신호가 아니라 품질 항목입니다. Claude와 Codex가 한 줄 요청으로 만든 한국어·일본어 페이지 79개 중 35개, 사람이 만든 한국·일본 사이트 1,845곳 중 2곳에서 나왔지만, 모델의 문체 버릇이 아니라 사실 정보 없이 만든 데서 비롯하기 때문입니다.
 
@@ -162,7 +162,7 @@ Vercel의 Web Interface Guidelines에서 가져온 규칙 세 개도 같은 방�
 
 - **점검**: `scan`을 돌리고 스크린샷을 먼저 본 뒤 신호마다 맞는지 판단합니다. 판정, 근본 원인 2–3개, 원인별 리디자인 방향(보존할 것 포함), 사용자가 실제로 겪을 품질 문제를 보고합니다.
 - **고치기(refine)**: 스캔하고 지켜야 할 것을 적은 뒤 첫 화면 시안 세 개를 만들어 사용자가 고르게 합니다(`ui-refiner directions <폴더>`가 스크린샷을 나란히 보여 줍니다). 실제 콘텐츠로 고유 요소를 넣고 근본 원인별로 고치되 구조부터 바로잡습니다(알약 배지, 두 색 헤드라인, 로고 이름 줄, 아이콘 카드, 숫자 3개, 후기 3개, 요금제 3단, FAQ, CTA 띠로 이어지는 정형 순서). 사실을 지어내거나 다른 정형 스타일로 갈아끼우지 않고, 남은 신호가 의도한 것이 될 때까지 다시 스캔합니다(최대 세 번).
-- **만들기**: 프로젝트와 내장 `suta` 지침을 읽고, 마크업 전에 디자인 방향을 정해 나열된 기본값을 피합니다. 그다음 개발 서버를 `scan`해 의도하지 않은 부분을 고칩니다(최대 두 번).
+- **만들기**: 프로젝트와 그 기억을 읽고, 자체 디자인 시스템이 없는 한국·일본 사이트는 테마에서 시작하며, 마크업 전에 디자인 방향을 정해 나열된 기본값을 피합니다. 그다음 개발 서버를 `scan`해 의도하지 않은 부분을 고칩니다(최대 두 번).
 
 설치해 두면 CLI를 직접 쓸 일이 거의 없습니다. 말로 시키거나(`"example.co.jp 디자인 점검해줘"`, `"AI 티 안 나게 랜딩 페이지 만들어줘"`, `"지적된 거 고치고 다시 비교해줘"`), Claude Code에서 슬래시 명령을 씁니다.
 
@@ -177,30 +177,15 @@ Vercel의 Web Interface Guidelines에서 가져온 규칙 세 개도 같은 방�
 | 에이전트 | 방법 |
 |---|---|
 | Claude Code (플러그인) | `/plugin marketplace add prentice7725/ui-refiner` 후 `ui-refiner` 설치. 플러그인 폴더에서 `npm ci && npx playwright install chromium` 한 번 실행 |
-| Claude Code / Codex (프로젝트별) | [빠른 시작](../README_KO.md#빠른-시작)에 따라 `tools/ui-refiner`를 준비한 뒤 `node tools/ui-refiner/scripts/install-agent-skill.mjs .`를 실행합니다(`--host claude`, `codex`, 기본값 `both`). Claude Code에는 `.claude/skills/ui-refiner-agent`, `/ui-review`·`/ui-refine` 명령과 편집 후·종료 훅을 등록하고, Codex에는 `.agents/skills/ui-refiner-agent`를 설치합니다. |
-
-내장 디자인 지식은 `vendor/suta/skills/suta`(한국어)에 있습니다. AI 슬롭 금지선, 레이아웃·모션 값, 테스트된 UI 패턴 57종을 담고 있습니다.
+| Claude Code (프로젝트별) | [빠른 시작](../README_KO.md#빠른-시작)에 따라 `tools/ui-refiner`를 준비한 뒤 `node tools/ui-refiner/scripts/install-agent-skill.mjs .`를 실행합니다(갱신을 적용하려면 `--update`). `.claude/skills/ui-refiner-agent`, `/ui-review`·`/ui-refine` 명령, 리파인 종료 훅을 설치합니다. |
 
 ### Modern Web Guidance와 함께 쓰기 (선택)
 
 UI Refiner는 페이지가 어떻게 보일지를 정합니다. [Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance)는 다이얼로그, 폼, 이미지, 로딩, 접근성 등 페이지를 어떻게 만들지를 다루는 별도 스킬입니다. 함께 쓰려면 `"Modern Web Guidance로 landing.html 리파인해줘"`처럼 요청하거나, 프로젝트에 설치해 두면(`npx modern-web-guidance@latest install`) 스킬이 알아서 사용합니다. 기본값은 꺼짐입니다. 세 페이지를 쓴 경우와 안 쓴 경우로 비교했을 때 접근성과 권장 사항 점수가 같았습니다.
 
-## 심화 QA 게이트 (선택)
-
-개발이나 CI에서 강제 게이트가 필요한 프로젝트는 `init` + `check`로 프로젝트 정책에 맞춰 `suta` 정적 검사와 `lintapple` 렌더링 검사를 실행합니다. 라우트, 상호작용 상태, 베이스라인, 변경 줄 범위, 증거 이미지, ARIA 비교, 시각 회귀, SARIF/HTML 내보내기, 리뷰 패킷을 지원합니다.
-
-```sh
-node tools/ui-refiner/bin/ui-refiner.mjs init --dir "$PWD" --locale ko-KR
-node tools/ui-refiner/bin/ui-refiner.mjs check --config ui-refiner.config.json
-```
-
-종료 코드: `0` 통과(사람 검토가 남을 수 있음), `1` 위반, `2` 오류 또는 검사 범위 누락, `3` 부분 범위 통과. 기본 정책은 시스템 UI 서체만 허용하므로 강제하기 전에 `ui-policy.json`을 승인된 타이포그래피에 맞추세요.
-
-전체 문서: [docs/gate/README_KO.md](gate/README_KO.md) · [English](gate/README.md) · [日本語](gate/README_JA.md). 에이전트 절차: [reference/quality-gate.md](../skills/ui-refiner-agent/reference/quality-gate.md).
-
 ## 한계
 
-- `scan`은 뷰포트마다 불러온 상태 하나만 봅니다. 상호작용 상태, 로그인이 필요한 페이지, 앱 전체의 일관성은 심화 게이트나 사람 확인이 필요합니다.
+- `scan`은 뷰포트마다 불러온 상태 하나만 봅니다. 상호작용 상태, 로그인이 필요한 페이지, 앱 전체의 일관성은 사람이 확인해야 합니다.
 - 지수는 휴리스틱이지 취향 판정이 아닙니다. 점수가 낮다고 좋은 디자인이라는 뜻은 아니며, 의도된 브랜드 그라데이션은 괜찮습니다. 최종 시각 승인은 사람이 합니다.
 - 비전 모델을 호출하지 않습니다. 시각 판단은 스크린샷을 읽는 에이전트가 합니다.
 - Canvas 앱, Godot·Phaser UI, 게임 HUD는 대상이 아닙니다.
@@ -211,7 +196,6 @@ node tools/ui-refiner/bin/ui-refiner.mjs check --config ui-refiner.config.json
 ```sh
 npm test                 # 단위 테스트
 npm run smoke:scan       # 실제 브라우저: 영어·일본어 슬롭 픽스처 vs 기본 데모
-npm run smoke:ui         # 그 밖의 스모크: smoke:gate, smoke:routes, smoke:visual, …
 ```
 
-CI가 모든 테스트를 실행합니다([.github/workflows/ci.yml](../.github/workflows/ci.yml)). 내장 엔진은 고정 버전과 해시로 검증합니다([vendor/UPSTREAM.json](../vendor/UPSTREAM.json)). 변경 사항은 [CHANGELOG.md](../CHANGELOG.md), 배경 조사는 [docs/](./)에 있습니다.
+CI가 두 가지를 모두 실행합니다([.github/workflows/ci.yml](../.github/workflows/ci.yml)). CLI가 쓰는 `lintapple`·`suta`의 일부만 들어 있으며, 업스트림 커밋에 고정돼 있습니다([vendor/UPSTREAM.json](../vendor/UPSTREAM.json)). 변경 사항은 [CHANGELOG.md](../CHANGELOG.md), 배경 조사는 [docs/](./)에 있습니다.

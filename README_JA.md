@@ -2,7 +2,7 @@
 
 [English](README.md) | [한국어](README_KO.md) | 日本語
 
-UI Refiner は、韓国と日本のサイト 2,326 件を実測して作成した 14 種類の Web デザインテーマを収録しています。Codex や Claude Code で業種に合ったページを作成したり、CLI で既存のページを点検したりできます。
+UI Refiner は、韓国と日本のサイト 2,326 件を実測して作成した 14 種類の Web デザインテーマを収録しています。Claude Code で業種に合ったページを作成したり、CLI で既存のページを点検したりできます。
 
 ## テーマの作り方
 
@@ -126,22 +126,20 @@ git clone https://github.com/prentice7725/ui-refiner tools/ui-refiner
 cd tools/ui-refiner
 npm ci
 npx playwright install chromium
-node bin/ui-refiner.mjs doctor
 node bin/ui-refiner.mjs scan examples/ai-slop-landing.html --lang ja
 ```
 
 スキャンが終わったら `ui-refiner-scan/DESIGN_REVIEW.md` を開いてください。同じフォルダにデスクトップとモバイルのスクリーンショットも保存されます。サンプルの代わりに URL やローカル HTML のパスを指定すると、ご自身のページを点検できます。同じページを同じ出力先へ再スキャンすると、前回との比較結果が表示されます。
 
-`doctor` は Node、Chromium、コマンドが読むデータファイル、同梱の外部コードを点検し、直すべき点をまとめて表示します。1.0 以降、[互換性の約束](docs/COMPATIBILITY.md)に載っているコマンド、フラグ、終了コード、JSON のフィールドは 1.x のあいだ変わりません。
-
 ## エージェントで使う
 
-上で開いた `tools/ui-refiner` ディレクトリで、お使いのツールに合ったコマンドを 1 つ実行してください。CLI のみを使う場合はこの手順を省略できます。
+UI Refiner は Claude Code で使います。上で開いた `tools/ui-refiner` ディレクトリで、次のコマンドを実行してアプリのプロジェクトにインストールしてください。CLI のみを使う場合はこの手順を省略できます。
 
-| ツール | インストール | 対象のアプリでの使い方 |
-|---|---|---|
-| Codex | `node scripts/install-agent-skill.mjs ../.. --host codex` | 新しいチャットで「landing.html のデザインを点検して」と依頼 |
-| Claude Code | `node scripts/install-agent-skill.mjs ../.. --host claude` | 点検は `/ui-review landing.html`、修正は `/ui-refine landing.html` |
+```sh
+node scripts/install-agent-skill.mjs ../..
+```
+
+アプリのプロジェクトでは、点検は `/ui-review landing.html`、修正は `/ui-refine landing.html` で行います。
 
 インストーラーをもう一度実行すると、現在のバージョンとファイルの差分を確認できます。`--update` を付けると更新可能なファイルを適用し、ローカルで変更されたファイルは確認対象として表示します。
 
@@ -166,4 +164,4 @@ Claude Code のチャットで次のコマンドを実行したあと、プラ�
 
 3 ページを対象にした試行では、3 案から選ぶ手法がページ別の平均順位で 1 位でしたが、完成した 3 ページは互いに似ているという評価になりました。評価を行ったのは 1 つのモデルです。[試行結果](docs/refine-pilot-2026-11-15-local/results-five-arms.json)
 
-[ガイドとプロジェクトの QA 設定](docs/GUIDE_JA.md) · [変更履歴](CHANGELOG.md) · [MIT](LICENSE) · [第三者ライセンス](licenses/THIRD_PARTY.md)
+[ガイド](docs/GUIDE_JA.md) · [変更履歴](CHANGELOG.md) · [MIT](LICENSE) · [第三者ライセンス](licenses/THIRD_PARTY.md)
