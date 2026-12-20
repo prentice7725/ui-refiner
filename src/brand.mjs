@@ -16,12 +16,15 @@ export function collectBrand({full=true}={}){
  // A link to an anchor on the page (a skip link such as 본문 바로가기) is not a link home.
  const isHome=a=>{const h=(a.getAttribute('href')||'').trim();if(!h||h.startsWith('#'))return false;try{const u=new URL(h,location.href);u.hash='';u.search='';return u.href.replace(/index\.html?$/,'')===homeUrl||u.origin===location.origin&&u.pathname==='/';}catch{return false;}};
  const word=/logo|brand|ロゴ|로고|(^|[\s_-])ci($|[\s_-])|site-?(title|name)/i;
- const own=el=>[el.getAttribute('alt'),el.getAttribute('class')?.baseVal??el.getAttribute('class'),el.id,el.getAttribute('src'),el.getAttribute('aria-label'),el.getAttribute('title')].filter(Boolean).join(' ');
+ // A data: URL is the picture itself, not its name: a long one contains "logo" or "brand" by chance.
+ const own=el=>[el.getAttribute('alt'),el.getAttribute('class')?.baseVal??el.getAttribute('class'),el.id,/^data:/i.test(el.getAttribute('src')||'')?'':el.getAttribute('src'),el.getAttribute('aria-label'),el.getAttribute('title')].filter(Boolean).join(' ');
  // The logo: an image near the top whose own name or whose link says logo, or the image in the link home.
  let logo=null,best=0;
  for(const el of document.querySelectorAll('img,svg,[role="img"]')){
   if(el.closest('svg')&&el.closest('svg')!==el||!shown(el))continue;
   const r=el.getBoundingClientRect();if(r.top+scrollY>Math.max(260,H*.35)||r.width<40||r.height<16||r.width>innerWidth*.6)continue;
+  // A tall picture near the top is a hero photo, even inside the link home, unless its own name says logo.
+  if(r.height>160&&!word.test(own(el)))continue;
   const wrap=el.closest('a,[class*="logo"],[id*="logo"],[class*="brand"]'),link=el.closest('a');
   const score=(word.test(own(el))?3:0)+(wrap&&word.test(`${wrap.className?.baseVal??wrap.className} ${wrap.id}`)?2:0)+(link&&isHome(link)?2:0)+(el.closest('header,[role="banner"]')?1:0);
   if(score>best&&score>=2){best=score;

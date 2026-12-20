@@ -106,6 +106,23 @@ test('keep: a stretched logo and a call button pushed off the phone\'s first scr
  }finally{process.chdir(cwd);await fs.rm(tmp,{recursive:true,force:true});}
 });
 
+test('keep: a hero photo inside the link home is not taken for the logo (real browser)', async () => {
+ const tmp=await fs.mkdtemp(path.join(os.tmpdir(),'ui-refiner-brand-'));
+ const cwd=process.cwd();
+ try{
+  // An inline picture whose data happens to contain the word "logo", as long base64 strings do.
+  const hero='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="700" height="500"><!-- logo --><rect width="700" height="500" fill="#8c8"/></svg>');
+  const page=show=>`<!doctype html><html lang="ja"><head><meta charset="utf-8"><style>body{margin:0;font:16px sans-serif}header{padding:12px 24px}</style></head>
+<body><header><a href="./">ひかりの森保育園</a></header><main>${show?'<a href="./"><img src="'+hero+'" alt="緑の庭で遊ぶ子どもたちのイメージ" width="700" height="500"></a>':''}<h1>のびのび育つ</h1><p>見学受付中</p></main></body></html>`;
+  await fs.writeFile(path.join(tmp,'index.html'),page(true));
+  process.chdir(tmp);
+  await recordKeep('index.html',{out:'ui-refiner-keep.json'});
+  await fs.writeFile(path.join(tmp,'index.html'),page(false));
+  const r=await checkKeep('index.html',{from:'ui-refiner-keep.json'});
+  assert.ok(!r.brand.fail.some(f=>/^logo:/.test(f)),r.brand.fail.join('\n'));
+ }finally{process.chdir(cwd);await fs.rm(tmp,{recursive:true,force:true});}
+});
+
 test('keep: a pop-up notice moved down the page fails; a cookie banner is not a notice (real browser)', async () => {
  const tmp=await fs.mkdtemp(path.join(os.tmpdir(),'ui-refiner-notice-'));
  const cwd=process.cwd();

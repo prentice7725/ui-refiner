@@ -13,12 +13,16 @@ UI Refiner is cut back to designing pages for Claude Code: the quality gate, Cod
 - The 1.x compatibility promise and `docs/COMPATIBILITY.md`. There are no outside users yet, so commands, flags and JSON fields may change in any release.
 - Vendored files no command uses: the suta design documents (red lines, 57 UI patterns) and the lintapple CLI. `vendor/` keeps only the lintapple browser runtime and the suta static audit; `vendor/UPSTREAM.json` lists what is kept. The dependency `pixelmatch` and the dev dependencies `ajv`, `ajv-draft-04` and `ajv-formats` are gone, with their license files and the SARIF schema under `test/schemas/`.
 
+### Changed
+- `SKILL.md` is a quarter shorter (6,559 → about 4,900 words): benchmark history is gone from the steps, the three-directions procedure moved to `reference/directions.md` and Modern Web Guidance to `reference/modern-web-guidance.md`. Every step of the refine loop stays: in the December baseline run ([docs/BASELINE_2026-12.md](docs/BASELINE_2026-12.md)) `/ui-refine` beat both plain Claude and the themes alone, and the checks were what set it apart.
+
 ### Added
 - `scripts/refine-bench`: a themes-only arm, and `baseline-judge.mjs`, which judges blind the original against no skill, themes only and `/ui-refine`.
 
 ### Fixed
 - `responsive --compare` and `evaluate` reported a new layout break on an unchanged page when the broken element had no words (an image slide). A wordless break now matches the same element of the original by its place.
 - The subprocess test's 1-second limit failed on a loaded machine.
+- `keep record` took a hero photograph for the logo when the photo was an inline `data:` image whose base64 text contained "logo" by chance, so `keep check` failed every redesign that replaced the photo. A `data:` URL no longer counts as an image's name, and a picture taller than 160px near the top is not the logo unless its own name says so.
 
 ## 1.1.0 — 2026-12-17
 
