@@ -18,7 +18,7 @@ import {ALLOW_FILE,readProjectAllow,addAllow,removeAllow} from './allow.mjs';
 import {extractSystem,checkSystem} from './site-system.mjs';
 import {similarity} from './similarity.mjs';
 
-const help=`UI Refiner 1.1.0 — web design for Korean and Japanese sites that does not look AI-made
+const help=`UI Refiner 2.0.0 — web design for Korean and Japanese sites that does not look AI-made
   ui-refiner scan <url|host|file> [--out ui-refiner-scan] [--lang auto|ko|ja|en] [--locale ja-JP] [--source src] [--compare previous-scan-dir|scan.json | --no-compare] [--json]
       zero-config design review of any page; report language follows the page unless --lang or UI_REFINER_LANG is set;
       a rescan of the same page into the same --out folder is compared with the previous scan automatically
